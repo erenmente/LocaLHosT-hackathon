@@ -162,10 +162,10 @@ const { message } = await res.json(); // message.content JSON metni
 ```
 shared/yanki/
   protocol.ts            # ORTAK, hazır: paket biçimi, doğrulama, tohumlu rastgele
-  wave.ts                # 3. kişi: ggwave gönder / dinle / .wav
+  wave.ts                # Enes: ggwave gönder / dinle / .wav
   seed/                  # Mali: buildDailyPlan, checkAnswer, diagnose, updateProgress
   content/               # Mali: kazanımlar, Türkçe ve fen soru bankası (JSON)
-ogrenci-app/             # 3. kişi: Vite + React + Capacitor, APK
+ogrenci-app/             # Enes: Vite + React + Capacitor, APK
   src/
   android/               # Capacitor'ün ürettiği Android projesi
 src/                     # Eren: öğretmen paneli (Next.js)

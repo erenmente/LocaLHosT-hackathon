@@ -8,10 +8,10 @@
 
 | Saat | Kilometre taşı | Kontrol eden |
 |---|---|---|
-| 21.00 | **KT0:** APK telefonda açılıyor, mikrofon izni alıyor, ses paketini çözüyor | 3. kişi |
+| 21.00 | **KT0:** APK telefonda açılıyor, mikrofon izni alıyor, ses paketini çözüyor | Enes |
 | 00.30 | **KT1:** Laptoptan yayın → uçak modundaki APK günlük planı açıyor, matematik + elde ipucu çalışıyor | Herkes |
 | 07.00 | **KT2:** Özellik dondurma, sadece hata düzeltme | Eren |
-| 10.00 | **Uygulama bitti**, son APK demo telefonlarında | 3. kişi |
+| 10.00 | **Uygulama bitti**, son APK demo telefonlarında | Enes |
 | 12.00 | **Sunum dosyası yüklendi** | Eren |
 | 16.00 | **Sunum** | Herkes |
 
@@ -31,7 +31,7 @@
 | M10 | 100 üretilen soruda hata kontrolü (ölçüm tablosu için) | P1 | 07.00 | M4 | ⬜ |
 | M11 | Sunum için kaynaklı afet verileri (MEB, UNICEF, AFAD linkli) | P1 | 10.00 | | ⬜ |
 
-## 3. kişi — Öğrenci uygulaması / APK (`ogrenci-app/`, `shared/yanki/wave.ts`)
+## Enes — Öğrenci uygulaması / APK (`ogrenci-app/`, `shared/yanki/wave.ts`)
 
 | # | Görev | Öncelik | Bitiş | Bağımlı | Durum |
 |---|---|---|---|---|---|
@@ -65,5 +65,5 @@
 | # | Görev | Kim | Öncelik | Bitiş | Durum |
 |---|---|---|---|---|---|
 | O1 | Planlama PR'ını (#1) merge et, herkes `git pull` | Eren | P0 | 20.45 | ⬜ |
-| O2 | Ses paketini kısaltma (34 → ~12 karakter) waver sonucuna göre | Claude / 3. kişi | P0 | 21.30 | ⬜ |
+| O2 | Ses paketini kısaltma (34 → ~12 karakter) waver sonucuna göre | Claude / Enes | P0 | 21.30 | ⬜ |
 | O3 | Dönüşümlü uyku: herkes en az 2 saat, aynı anda en fazla bir kişi | Herkes | | 01.00–07.00 | ⬜ |

@@ -46,7 +46,7 @@ Doğu Anadolu Hackathon'26, tema: **Eğitim Eşitliğinde Yapay Zeka**. 3 kişil
 ## Ekip / iş bölümü
 Ayrıntı: `docs/01-plan.md` bölüm 4.
 - Mali: içerik ve öğrenme motoru (MEB 4. sınıf kazanımları, soru üreteçleri, hata teşhisi, soru bankası) → `shared/yanki/seed/`, `shared/yanki/content/` (arayüz yok, saf TypeScript)
-- [3. kişi]: öğrenci uygulaması (APK, ekran tasarımı, ggwave dinleme, ilerleme, APK derleme) → `ogrenci-app/`, `shared/yanki/wave.ts`
+- Enes: öğrenci uygulaması (APK, ekran tasarımı, ggwave dinleme, ilerleme, APK derleme) → `ogrenci-app/`, `shared/yanki/wave.ts`
 - Eren: öğretmen paneli, Ollama + `/api/yanki/*`, ölçümler, sunum → `src/app/ogretmen/`, `src/app/api/yanki/`, `src/lib/ai.ts`
 
 ## YANKI kuralları

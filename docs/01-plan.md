@@ -57,7 +57,7 @@ Her kişi kendi klasöründe çalışır. Ortak dosya `shared/yanki/protocol.ts`
 | Kişi | Sorumluluk | Klasörler |
 |---|---|---|
 | **Mali — İçerik ve öğrenme motoru** | MEB 4. sınıf kazanımları (Mat, Türkçe, Fen). Matematik soru üreteçleri (toplama, çıkarma, çarpma, tohumla). Hata teşhisi kuralları (elde, onluk bozma, basamak) ve ipuçları. Türkçe/Fen soru bankası (JSON). Paketten günlük soru listesini üreten fonksiyon. Kişisel tekrar kuralları. **Arayüz yok, saf TypeScript.** | `shared/yanki/seed/`, `shared/yanki/content/` |
-| **[3. kişi] — Öğrenci uygulaması (APK)** | `ogrenci-app/` (Vite + React + Capacitor). Ekran tasarımı. ggwave ile dinleme (`shared/yanki/wave.ts`, gönderme kısmını Eren de kullanacak). Mikrofon izni. İlerlemeyi kaydetme. Çevrimdışı takvim. Sesli yönerge. APK derleme. | `ogrenci-app/`, `shared/yanki/wave.ts` |
+| **Enes — Öğrenci uygulaması (APK)** | `ogrenci-app/` (Vite + React + Capacitor). Ekran tasarımı. ggwave ile dinleme (`shared/yanki/wave.ts`, gönderme kısmını Eren de kullanacak). Mikrofon izni. İlerlemeyi kaydetme. Çevrimdışı takvim. Sesli yönerge. APK derleme. | `ogrenci-app/`, `shared/yanki/wave.ts` |
 | **Eren — Öğretmen paneli, yapay zekâ, sunum** | Ollama'yı demo laptopuna kurma. `src/lib/ai.ts`'e Ollama desteği. `/api/yanki/plan` (P1'de `/api/yanki/ipucu`). Öğretmen sayfası: form + yapay zekâ kutusu + önizleme + yayınla + `.wav` indir. Ölçümler. Sunum ve demo provası. | `src/app/ogretmen/`, `src/app/api/yanki/`, `src/lib/ai.ts`, `docs/` |
 
 **Birbirini beklememek için:**

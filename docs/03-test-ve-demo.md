@@ -4,7 +4,7 @@
 
 **Ön test (Mali, 19 Ara 20.00):** waver.ggerganov.com ile laptop → telefon, 1 m ve 3 m. Kayıtla yayın: waver sesini telefona kaydet, başka telefondan çal, WhatsApp sesli mesajıyla da dene.
 
-**Asıl ölçüm** (Eren + 3. kişi, 05.00–07.00): Kendi APK'mız ve kendi paketimizle.
+**Asıl ölçüm** (Eren + Enes, 05.00–07.00): Kendi APK'mız ve kendi paketimizle.
 
 **Kurulum:** Laptop hoparlörü %80 ses, paket `Y1|7|1|G|1,4,12,2,10,5,5,3,8492|47` (34 bayt), ggwave hızlı sesli protokol. En az 2 farklı Android telefon (biri eski/ucuz olsun).
 
