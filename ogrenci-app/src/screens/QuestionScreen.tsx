@@ -105,6 +105,8 @@ function QuestionCard({
 }) {
   const [given, setGiven] = useState('')
   const numeric = /^-?\d+$/.test(question.answer.trim())
+  // Kısa seçenekler (sayı, kesir) iki sütunda büyük kutular olur
+  const shortChoices = !!question.choices && question.choices.every((c) => c.length <= 6)
 
   function submit(e: FormEvent) {
     e.preventDefault()
@@ -127,7 +129,7 @@ function QuestionCard({
       <p className={`question-text ${question.text.length > 60 ? 'question-long' : ''}`}>{question.text}</p>
 
       {question.choices ? (
-        <div className="choices">
+        <div className={`choices ${shortChoices ? 'choices-grid' : ''}`}>
           {question.choices.map((choice) => (
             <button
               key={choice}
@@ -183,7 +185,7 @@ function HintCard({
         <span className="spacer" />
         <SpeakButton text={hint} label="İpucunu sesli oku" />
       </div>
-      <p className="muted small">Soru: {question.text}</p>
+      <p className="hint-question">{question.text}</p>
       <p className="hint-text">{hint}</p>
       <button type="button" className="big" onClick={onContinue}>
         Anladım

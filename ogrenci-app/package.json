@@ -14,6 +14,7 @@
     "@capacitor-community/text-to-speech": "^9.0.0",
     "@capacitor/android": "^9.2.0",
     "@capacitor/core": "^9.2.0",
+    "@fontsource-variable/lexend": "^5.3.1",
     "ggwave": "^0.4.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

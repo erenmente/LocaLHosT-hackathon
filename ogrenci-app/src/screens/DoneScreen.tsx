@@ -20,6 +20,8 @@ function encouragement(correct: number, total: number): string {
 export function DoneScreen({ session, lastMessage, onListen }: Props) {
   const result = summary(session)
   const message = encouragement(result.correct, result.total)
+  const ratio = result.total === 0 ? 0 : result.correct / result.total
+  const stars = ratio >= 0.8 ? 3 : ratio >= 0.5 ? 2 : 1
 
   return (
     <>
@@ -27,8 +29,11 @@ export function DoneScreen({ session, lastMessage, onListen }: Props) {
         <p className="banner banner-warn">{lastMessage.replace(' Bugünkü planı bitirdin.', '')}</p>
       )}
       <section className="card stack center">
-        <p className="hero-icon hero-star">
-          <Icon name="star" />
+        {/* Yıldız sayısı yalnızca görünüm: cesaretlendirme eşikleriyle aynı */}
+        <p className="stars" aria-hidden="true">
+          {[1, 2, 3].map((n) => (
+            <Icon key={n} name="star" className={n <= stars ? 'lit' : undefined} />
+          ))}
         </p>
         <h2>Bugünkü planı bitirdin!</h2>
         <p className="score">
@@ -50,11 +55,11 @@ export function DoneScreen({ session, lastMessage, onListen }: Props) {
             )
           })}
         </ul>
-        <div className="question-tags">
+        <div className="encourage-row">
           <p className="encourage">{message}</p>
           <SpeakButton text={`${result.total} sorudan ${result.correct} tanesini ilk denemede bildin. ${message}`} />
         </div>
-        <p className="muted with-icon">
+        <p className="muted next-note">
           <Icon name="radio" /> Yarın yeni plan sesle gelecek.
         </p>
         <button type="button" className="secondary" onClick={onListen}>

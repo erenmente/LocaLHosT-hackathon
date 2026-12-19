@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type CSSProperties, type FormEvent } from 'react'
 import { useListener } from '../audio/useListener'
 import { Icon } from '../components/Icon'
 
@@ -31,7 +31,6 @@ export function ListenScreen({ channel, notice, onPacket, onBackToPlan }: Props)
   // Ham RMS küçük; çubuk için büyütülür
   const meter = Math.round(Math.min(1, listener.level * 5) * 100)
 
-
   function submitManual(e: FormEvent) {
     e.preventDefault()
     const outcome = onPacket(manual, 'elle')
@@ -55,40 +54,54 @@ export function ListenScreen({ channel, notice, onPacket, onBackToPlan }: Props)
       )}
 
       <section className="card stack center">
-        <h2>Günlük planını dinle</h2>
-        <p className="muted">
-          Öğretmenin yayın yapınca telefonu hoparlöre yaklaştır. Kanalın: <strong>{channel}</strong>
+        <div className="listen-title">
+          <h2>Günlük planını dinle</h2>
+          <p className="muted">Öğretmenin yayın yapınca telefonu hoparlöre yaklaştır.</p>
+        </div>
+        <p className="channel-chip">
+          <Icon name="radio" /> Kanal {channel}
         </p>
+
+        {/* Yankı halkaları: dinlerken dışa açılır, çekirdek ses seviyesiyle büyür */}
+        <div
+          className={`echo ${listening ? 'echo-live' : ''}`}
+          style={{ '--level': meter / 100 } as CSSProperties}
+        >
+          <span className="echo-ring" />
+          <span className="echo-ring" />
+          <span className="echo-ring" />
+          {listening ? (
+            <div className="listen-core" role="meter" aria-label="Ses seviyesi" aria-valuemin={0}
+              aria-valuemax={100} aria-valuenow={meter}>
+              <Icon name="wave" />
+            </div>
+          ) : (
+            <button
+              type="button"
+              className="listen-button"
+              aria-label="Dinlemeye başla"
+              onClick={() => {
+                setStatus(null)
+                void listener.start()
+              }}
+              disabled={listener.state === 'isteniyor'}
+            >
+              <Icon name="mic" />
+            </button>
+          )}
+        </div>
 
         {listening ? (
           <>
-            <div className="listen-pulse">
-              <Icon name="wave" />
-            </div>
-            <div className="meter" role="meter" aria-label="Ses seviyesi" aria-valuemin={0} aria-valuemax={100}
-              aria-valuenow={meter}>
-              <div style={{ width: `${meter}%` }} />
-            </div>
-            <p className="status">Dinleniyor… Ses gelince çubuk hareket eder.</p>
+            <p className="status">Dinleniyor… Ses gelince halkalar büyür.</p>
             <button type="button" className="secondary" onClick={() => listener.stop()}>
               Dinlemeyi durdur
             </button>
           </>
         ) : (
-          <button
-            type="button"
-            className="listen-button"
-            onClick={() => {
-              setStatus(null)
-              void listener.start()
-            }}
-            disabled={listener.state === 'isteniyor'}
-          >
-            <span>
-              <Icon name="mic" />
-            </span>
-            {listener.state === 'isteniyor' ? 'Mikrofon izni bekleniyor…' : 'Dinlemeye başla'}
-          </button>
+          <p className="listen-label">
+            {listener.state === 'isteniyor' ? 'Mikrofon izni bekleniyor…' : 'Dinlemek için düğmeye dokun'}
+          </p>
         )}
 
         {/* useListener hataları hep Türkçe tam cümle; dinleme sürerken gelen çözme hatası da gösterilir */}
