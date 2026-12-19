@@ -1,36 +1,49 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# localhost-hackathon
 
-## Getting Started
+Doğu Anadolu Hackathon'26 için başlangıç iskeleti: Next.js 16 + Tailwind + PWA, Supabase giriş, öğretmen/öğrenci/veli panelleri, Claude API ve tarayıcı içi ses (TTS/STT).
 
-First, run the development server:
-
+## Hızlı başlangıç (her ekip üyesi)
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+git clone https://github.com/erenmente/localhost-hackathon.git
+cd localhost-hackathon
+npm install
+cp .env.example .env.local   # değerleri ekipten al
+npm run dev                  # http://localhost:3000
 ```
+`.env.local` boşsa uygulama demo modunda açılır (giriş yok, paneller açık).
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Bir kerelik kurulum (Eren)
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+**1. Supabase** (supabase.com, ücretsiz)
+1. New project → bölge: Frankfurt (eu-central-1).
+2. SQL Editor → `supabase/schema.sql` içeriğini yapıştır → Run.
+3. Authentication → Sign In / Providers → Email: hackathon için **Confirm email kapat** (kayıt anında giriş).
+4. Project Settings → API: `Project URL` ve `anon public` anahtarını `.env.local`'a yaz.
+5. Authentication → URL Configuration: Site URL = Vercel adresi, Redirect URLs'e `http://localhost:3000/**` ve `https://<vercel-adresi>/**` ekle.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+**2. Claude API anahtarı** (Claude Pro aboneliği API'yi kapsamaz)
+1. console.anthropic.com → hesap aç → Billing'e kredi yükle (birkaç dolar yeter) ya da hackathonun verdiği krediyi kullan.
+2. API Keys → Create key → `ANTHROPIC_API_KEY` olarak `.env.local`'a yaz.
+3. Hız/maliyet: `LLM_EFFORT=low` hızlıdır; daha kaliteli cevap için `medium`.
 
-## Learn More
+**3. Vercel**
+1. vercel.com → GitHub ile giriş → Add New Project → `localhost-hackathon` reposunu seç.
+2. Environment Variables: `.env.example`'daki tüm anahtarları gir → Deploy.
+3. Çıkan adresi Supabase'deki Site URL'e yaz.
+4. Ekip üyelerini Vercel'e eklemene gerek yok; `main`'e her push otomatik yayınlanır.
 
-To learn more about Next.js, take a look at the following resources:
+**4. GitHub**: Settings → Collaborators → iki takım arkadaşını ekle.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Komutlar
+| | |
+|---|---|
+| `npm run dev` | geliştirme sunucusu |
+| `npm run build` | üretim derlemesi (push etmeden önce çalıştır) |
+| `npm run lint` | lint |
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Telefonda deneme (PWA)
+Vercel adresini telefonda aç → Paylaş / menü → "Ana ekrana ekle". Service worker yalnızca production'da çalışır.
+Mikrofon (sesle yazma) Chrome/Edge/Safari'de ve yalnızca https veya localhost'ta çalışır.
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Claude Code ile çalışma
+Ortak bağlam `CLAUDE.md`'de. Fikir netleşince en üstteki "Ürün fikri" satırını ve iş bölümünü doldurun.
