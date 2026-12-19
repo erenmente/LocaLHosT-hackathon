@@ -102,40 +102,38 @@ export function paraProblemi(seed: number): Question {
     [yaz(fark + kurus - kurus / 10), "Basamak kaydı. 1 TL bozdun, elinde 100 kuruş var. Fiyatın kuruş kısmını olduğu gibi çıkar."]);
 }
 
-// Şekillerde satır sonları korunur. Kenar etiketleri gerçek ölçüleri verir.
-function outline(width: number, height: number, unit: string): string {
-  const edge = "─".repeat(width);
-  const middle = "│" + " ".repeat(width) + "│";
-  const rows = Array<string>(height).fill(middle);
-  rows[Math.floor(height / 2)] += ` ${height} ${unit}`;
-  return [`  ${width} ${unit}`, `┌${edge}┐`, ...rows, `└${edge}┘`].join("\n");
+// Sorular düz metindir: boşlukla hizalanan çizimler telefonda bozuk görünüyor.
+function describe(width: number, height: number, unit: string): string {
+  return width === height
+    ? `Bir kenarı ${width} ${unit} olan kare`
+    : `Uzun kenarı ${width} ${unit}, kısa kenarı ${height} ${unit} olan dikdörtgen`;
 }
 
 // Bu aralıklarda alan ve çevre sayısal olarak da farklıdır.
 function dimensions(pick: (min: number, max: number) => number) {
   const width = pick(7, 10);
   const height = pick(0, 2) === 0 ? width : pick(3, 6);
-  return { width, height, shape: width === height ? "kare" : "dikdörtgen" };
+  return { width, height };
 }
 
 export function perimeter(seed: number): Question {
   const { sec, soru } = hazirla("M.4.3.2.1", seed);
-  const { width, height, shape } = dimensions(sec);
-  const text = `Bu ${shape} şeklindeki kartın çevresi kaç cm'dir?\n${outline(width, height, "cm")}`;
+  const { width, height } = dimensions(sec);
+  const text = `${describe(width, height, "cm")} şeklindeki kartın çevresi kaç cm'dir?`;
   return soru(text, String(2 * (width + height)),
     [String(width * height), "Alanı buldun. Çevre için kartın dört kenarını topla."],
     [String(width + height), "İki kenarda durdun. Karşılarındaki iki kenarı da ekle."],
     width === height
       ? [String(4 * width * 10), "Birimi karıştırdın. Ölçüler zaten cm olarak verilmiş. Milimetreye çevirme."]
-      : [String(2 * width + height), "Bir kenarı atladın. Parmağınla kartın etrafında tam bir tur at."]);
+      : [String(2 * width + height), "Bir kenarı atladın. Dikdörtgende iki uzun, iki kısa kenar var."]);
 }
 
 export function perimeterProblem(seed: number): Question {
   const { sec, soru } = hazirla("M.4.3.2.3", seed);
-  const { width, height, shape } = dimensions(sec);
+  const { width, height } = dimensions(sec);
   const gate = sec(1, 2);
   const total = 2 * (width + height);
-  const text = `Aşağıdaki ${shape} şeklindeki bahçenin çevresine çit çekilecek.\n${outline(width, height, "m")}\nKapı için ${gate} m boşluk bırakılacak. Kaç metre çit gerekir?`;
+  const text = `${describe(width, height, "m")} şeklindeki bahçenin çevresine çit çekilecek. Kapı için ${gate} m boşluk bırakılacak. Kaç metre çit gerekir?`;
   return soru(text, String(total - gate),
     [String(total), "Kapıyı unuttun. Kapının olduğu yere çit çekilmeyecek."],
     [String(total + gate), "Kapı genişliğini ekledin. Boşluk bırakınca daha az çit gerekir."],
@@ -144,15 +142,12 @@ export function perimeterProblem(seed: number): Question {
 
 export function area(seed: number): Question {
   const { sec, soru } = hazirla("M.4.3.3.2", seed);
-  const { width, height, shape } = dimensions(sec);
-  const grid = sec(0, 1) === 1;
-  const text = grid
-    ? `Her □ bir birim karedir. Şeklin alanı kaç birim karedir?\n${Array(height).fill("□".repeat(width)).join("\n")}`
-    : `Bu ${shape} şeklindeki kâğıdın alanı kaç santimetrekaredir?\n${outline(width, height, "cm")}`;
+  const { width, height } = dimensions(sec);
+  const text = `${describe(width, height, "cm")} şeklindeki kâğıdın alanı kaç santimetrekaredir?`;
   return soru(text, String(width * height),
-    [String(2 * (width + height)), "Çevreyi buldun. Alan için şeklin içini kaplayan kareleri say."],
-    [String(width + height), "Kenarları topladın. Her sırada kaç kare var? Kaç sıra var?"],
-    [String(width), "Tek sırada durdun. Diğer sıralardaki kareleri de say."]);
+    [String(2 * (width + height)), "Çevreyi buldun. Alan için iki kenar uzunluğunu çarp."],
+    [String(width + height), "Kenarları topladın. Alan için toplama değil, çarpma yap."],
+    [String(width), "Yalnız bir kenarı yazdın. Bu sayıyı diğer kenarla çarp."]);
 }
 
 // Kazanım tablosunda kullanılan adlar.
@@ -167,21 +162,14 @@ export const ureticiler: Record<MeasurementCode, (seed: number) => Question> = {
   "M.4.3.3.2": area,
 };
 
-// Test, cevapları soru metnindeki ölçülerden veya çizimden yeniden hesaplar.
+// Test, cevapları soru metnindeki ölçülerden yeniden hesaplar.
 function beklenen(text: string): string {
   const [a, b, c] = (text.match(/\d+/g) ?? []).map(Number);
-  if (text.startsWith("Her □")) {
-    const rows = text.split("\n").slice(1);
-    if (!rows.length || rows.some(row => !/^□+$/.test(row) || row.length !== rows[0].length))
-      throw new Error("Birim kare ızgarası bozuk");
-    return String(rows.join("").length);
-  }
-  if (text.includes("┌")) {
-    const width = text.match(/┌(─+)┐/)?.[1].length;
-    const height = text.split("\n").filter(row => row.startsWith("│")).length;
-    if (a !== width || b !== height) throw new Error("Çizim ve ölçüler uyuşmuyor");
-    if (text.includes("alanı")) return String(Array(b).fill(a).reduce((sum, n) => sum + n, 0));
-    return String(a + b + a + b - (text.includes("Kapı") ? c : 0));
+  if (/kenarı/.test(text)) {
+    // Karede tek ölçü yazar, kapı genişliği her zaman son sayıdır
+    const height = text.includes("kare şeklindeki") ? a : b;
+    if (text.includes("alanı")) return String(a * height);
+    return String(a + height + a + height - (text.includes("Kapı") ? c ?? b : 0));
   }
   if (text.startsWith("Ada")) return String(100 * a + (b + c));
   if (text.startsWith("Efe")) return `${c - a - 1} TL ${100 - b} kuruş`;
@@ -207,6 +195,7 @@ export function test1000(): number {
         throw new Error(q.id + " — kazanım veya tekrarlanabilirlik hatası");
       if ([q.text, ...choices].some(s => /\d{6}/.test(s)))
         throw new Error(q.id + " — beş basamak sınırı aşıldı");
+      if (/[■□│─┌┐└┘\n]/.test(q.text)) throw new Error(q.id + " — soru düz metin olmalı");
       if (choices.length !== 4 || new Set(choices).size !== 4)
         throw new Error(q.id + " — dört farklı seçenek gerekli");
       if (!choices.includes(q.answer) || q.answer !== beklenen(q.text))
