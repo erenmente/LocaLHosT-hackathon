@@ -2,9 +2,9 @@ import type { Question } from "./types";
 
 // MEB 2018 Matematik Dersi Öğretim Programı, s. 45, 48–49.
 // M.4.3.1.2 uzunluk, M.4.3.4.1 zaman ölçme birimleri arasında dönüşüm.
-// Para için ayrı bir 4. sınıf M.4.3.x.x kodu doğrulanmadı. Alışveriş
-// sorularında doğal sayılarla toplama ve çıkarma problemleri (M.4.1.3.3) kullanılır.
-export type MeasurementCode = "M.4.3.1.2" | "M.4.3.4.1" | "M.4.1.3.3";
+// M.4.1.3.4 doğal sayılarla toplama ve çıkarma problemlerini kapsar.
+// Alışveriş sorularında işlemler kuruş üzerinden yapılır.
+export type MeasurementCode = "M.4.3.1.2" | "M.4.3.4.1" | "M.4.1.3.4";
 type Hata = [secenek: string, ipucu: string];
 
 // Her çağrıda yeni bir Mulberry32 dizisi başlar. Çağrı sırası sonucu etkilemez.
@@ -40,7 +40,6 @@ function hazirla(kazanim: MeasurementCode, seed: number) {
 const uzunluk = [
   ["km", "m", 1000, 100],
   ["m", "cm", 100, 10],
-  ["m", "mm", 1000, 100],
   ["cm", "mm", 10, 100],
 ] as const;
 const zaman = [
@@ -71,14 +70,16 @@ function donusum(seed: number, kod: "M.4.3.1.2" | "M.4.3.4.1"): Question {
   return soru(`${miktar} ${kucuk} kaç ${buyuk} eder?`, String(n),
     [String(miktar), `Sadece birimin adını değiştirdin. ${kural} eder.`],
     [String(miktar - oran), `Bir kez çıkarıp durdun. Kaç tane ${oran} olduğunu bul.`],
-    [String(miktar * oran), `Ters işlem yaptın. Her ${oran} ${kucuk} bir grup eder. Grup sayısını bul.`]);
+    oran >= 100
+      ? [String(n * 10), `Bir sıfır eksik sildin. ${kural} eder.`]
+      : [String(miktar * oran), `Ters işlem yaptın. Her ${oran} ${kucuk} bir grup eder. Grup sayısını bul.`]);
 }
 
 export function uzunlukDonusumu(seed: number): Question { return donusum(seed, "M.4.3.1.2"); }
 export function zamanDonusumu(seed: number): Question { return donusum(seed, "M.4.3.4.1"); }
 
 export function paraProblemi(seed: number): Question {
-  const { sec, soru } = hazirla("M.4.1.3.3", seed);
+  const { sec, soru } = hazirla("M.4.1.3.4", seed);
   const tl = sec(5, 39);
   const kurus = sec(1, 9) * 10;
   const tutar = tl * 100 + kurus;
@@ -103,7 +104,7 @@ export function paraProblemi(seed: number): Question {
 export const ureticiler: Record<MeasurementCode, (seed: number) => Question> = {
   "M.4.3.1.2": uzunlukDonusumu,
   "M.4.3.4.1": zamanDonusumu,
-  "M.4.1.3.3": paraProblemi,
+  "M.4.1.3.4": paraProblemi,
 };
 
 // Test, metni okuyup uzunluğu mm, zamanı saniye veya ay üzerinden denetler.
@@ -131,6 +132,8 @@ export function test1000(): number {
       const { choices = [], choiceHints = {} } = q;
       if (q.skill !== kod || JSON.stringify(q) !== JSON.stringify(uret(seed)))
         throw new Error(q.id + " — kazanım veya tekrarlanabilirlik hatası");
+      if ([q.text, ...choices].some(s => /\d{6}/.test(s)))
+        throw new Error(q.id + " — beş basamak sınırı aşıldı");
       if (choices.length !== 4 || new Set(choices).size !== 4)
         throw new Error(q.id + " — dört farklı seçenek gerekli");
       if (!choices.includes(q.answer) || q.answer !== beklenen(q.text))
