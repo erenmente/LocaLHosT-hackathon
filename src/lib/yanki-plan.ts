@@ -87,13 +87,50 @@ const SUBJECTS = [
   { key: "fen", re: "fen" },
 ] as const;
 
+/**
+ * Sınıfı yalnızca açık kalıptan okur: "4. sınıf", "4.sınıf", "sınıf 4".
+ * "6 matematik" gibi sayılar sınıf sayılmaz. Bulamazsa null.
+ */
+export function gradeFromText(text: string): number | null {
+  const t = lower(text);
+  const m = t.match(/(?<!\d)([1-8])\s*\.\s*sınıf/) ?? t.match(/sınıf\s*:?\s*([1-8])(?!\d)/);
+  return m ? Number(m[1]) : null;
+}
+
+/** Ders bazında açık sayılar: "8 matematik", "türkçe 5" */
+export function explicitCounts(text: string): Partial<Record<"mat" | "turkce" | "fen", number>> {
+  const t = lower(text);
+  const explicit: Partial<Record<"mat" | "turkce" | "fen", number>> = {};
+  for (const { key, re } of SUBJECTS) {
+    const m =
+      t.match(new RegExp(`(\\d+)\\s*(?:tane\\s*)?(?:${re})(?![a-zçğıöşü])`)) ??
+      t.match(new RegExp(`(?:${re})(?![a-zçğıöşü])\\s*[:=]?\\s*(\\d+)`));
+    if (m) explicit[key] = clamp(Number(m[1]), [0, 20]);
+  }
+  return explicit;
+}
+
+/**
+ * Cümlede açıkça yazanları plana uygular (yapay zekâ tahmininden önce gelir):
+ * sınıf kalıbı yoksa 4, açık ders sayıları aynen; toplam soru verilmeden yalnızca
+ * ders sayıları yazıldıysa anılmayan dersler 0.
+ */
+export function applyTextOverrides(p: PlanParams, text: string): PlanParams {
+  const counts = explicitCounts(text);
+  const out = { ...p, sinif: gradeFromText(text) ?? DEFAULT_PLAN.sinif, ...counts };
+  const hasTotal = /(\d+)\s*(?:tane\s*)?soru/.test(lower(text));
+  if (!hasTotal && Object.keys(counts).length)
+    for (const k of ["mat", "turkce", "fen"] as const) if (counts[k] === undefined) out[k] = 0;
+  if (out.odak && out.mat === 0) out.odak = 0;
+  return out;
+}
+
 /** Yapay zekâ olmadan cümleden plan çıkarır (Ollama çalışmazsa yedek). */
 export function keywordPlan(text: string): { params: PlanParams; aciklama: string } {
   const t = lower(text);
   const p = { ...DEFAULT_PLAN };
 
-  const sinif = t.match(/([1-8])\s*\.?\s*sınıf/);
-  if (sinif) p.sinif = Number(sinif[1]);
+  p.sinif = gradeFromText(t) ?? DEFAULT_PLAN.sinif;
 
   p.odak = odakFromText(t);
 
@@ -104,20 +141,21 @@ export function keywordPlan(text: string): { params: PlanParams; aciklama: strin
   else if (/zorlan|anlam(ı|a)yor|yapam(ı|a)yor/.test(t)) p.zorluk = 1;
 
   // Ders bazında açık sayılar: "8 matematik", "türkçe 5"
-  const explicit: Partial<Record<"mat" | "turkce" | "fen", number>> = {};
-  for (const { key, re } of SUBJECTS) {
-    const m =
-      t.match(new RegExp(`(\\d+)\\s*(?:tane\\s*)?(?:${re})(?![a-zçğıöşü])`)) ??
-      t.match(new RegExp(`(?:${re})(?![a-zçğıöşü])\\s*[:=]?\\s*(\\d+)`));
-    if (m) explicit[key] = clamp(Number(m[1]), [0, 20]);
-  }
+  const explicit = explicitCounts(t);
 
   // Sadece bir ders anıldıysa ("sadece matematik") diğerleri 0
   const only = /sadece|yalnızca|yalnız/.test(t);
   const mentioned = SUBJECTS.filter(({ re }) => new RegExp(`(?:${re})(?![a-zçğıöşü])`).test(t)).map((s) => s.key);
-  const active: ("mat" | "turkce" | "fen")[] = only && mentioned.length ? [...mentioned] : ["mat", "turkce", "fen"];
-
   const totalMatch = t.match(/(\d+)\s*(?:tane\s*)?soru/);
+  // "6 matematik ve 3 fen" gibi yalnızca ders sayıları verildiyse anılmayan dersler 0
+  const onlyExplicit = !totalMatch && Object.keys(explicit).length > 0;
+  const active: ("mat" | "turkce" | "fen")[] =
+    only && mentioned.length
+      ? [...mentioned]
+      : onlyExplicit
+        ? (Object.keys(explicit) as ("mat" | "turkce" | "fen")[])
+        : ["mat", "turkce", "fen"];
+
   const explicitSum = Object.values(explicit).reduce((a, b) => a + b, 0);
   const free = active.filter((k) => explicit[k] === undefined);
 
