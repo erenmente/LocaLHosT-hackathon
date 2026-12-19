@@ -28,8 +28,9 @@ export function mathQuestion(op: MathOp, a: number, b: number): Question {
   };
 }
 
-/** Zorluğa göre basamak sayısı: 1 → iki, 2 → iki ya da üç, 3 → dört basamak */
+/** Zorluğa göre sayı aralığı: 0 → 50'ye kadar (alt sınıflar), 1 → iki, 2 → iki ya da üç, 3 → dört basamak */
 function range(rng: Rng, level: number): [number, number] {
+  if (level === 0) return [10, 49];
   if (level >= 3) return [1000, 9999];
   if (level === 2 && rng() < 0.5) return [100, 999];
   return [10, 99];
@@ -59,6 +60,7 @@ function subtraction(rng: Rng, level: number): [number, number] {
 }
 
 function multiplication(rng: Rng, level: number): [number, number] {
+  if (level === 0) return [int(rng, 2, 5), int(rng, 2, 9)];
   if (level === 1) return [int(rng, 2, 9), int(rng, 2, 9)];
   if (level === 2) return rng() < 0.5 ? [int(rng, 3, 9), int(rng, 3, 9)] : [int(rng, 12, 99), int(rng, 2, 9)];
   return rng() < 0.5 ? [int(rng, 101, 999), int(rng, 2, 9)] : [int(rng, 11, 99), int(rng, 11, 99)];
@@ -66,8 +68,8 @@ function multiplication(rng: Rng, level: number): [number, number] {
 
 /** Her zaman kalansız bölme */
 function division(rng: Rng, level: number): [number, number] {
-  const b = int(rng, 2, 9);
-  if (level === 1) return [b * int(rng, 2, 9), b];
+  const b = int(rng, 2, level === 0 ? 5 : 9);
+  if (level <= 1) return [b * int(rng, 2, 9), b];
   const [min, max] = level === 2 ? [10, 99] : [100, 999];
   return [b * int(rng, Math.max(2, Math.ceil(min / b)), Math.floor(max / b)), b];
 }
