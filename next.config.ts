@@ -2,6 +2,11 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   turbopack: {
+    // ggwave (shared/yanki/wave.ts) Node dalında fs/path ister; tarayıcıda boş modül yeter
+    resolveAlias: {
+      fs: { browser: "./shared/yanki/node-stub.js" },
+      path: { browser: "./shared/yanki/node-stub.js" },
+    },
     rules: {
       "*.css": {
         loaders: ["@tailwindcss/turbopack"],
