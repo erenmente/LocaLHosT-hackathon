@@ -5,9 +5,8 @@
  * ayrı dosyada tutuldu ki panel tasarımı değişirken kolay birleşsin.
  */
 import type { Question } from "@shared/yanki/seed";
-import { Card, CardTitle } from "@/components/ui";
 import { cn } from "@/lib/cn";
-import { QuestionItem } from "./plan-studio";
+import { Panel, QuestionItem } from "./plan-studio";
 
 /** Yayın türü: günlük plan (G paketi) ya da tek konu kesir dersi (T paketi). */
 export type Mode = "plan" | "ders";
@@ -19,7 +18,7 @@ export function ModeSwitch({ mode, onChange }: { mode: Mode; onChange: (m: Mode)
     { value: "ders", label: "Kesir dersi", hint: "Konu notları + alıştırma" },
   ];
   return (
-    <div role="tablist" aria-label="Yayın türü" className="grid grid-cols-2 gap-1 rounded-2xl bg-muted p-1">
+    <div role="tablist" aria-label="Yayın türü" className="grid grid-cols-2 gap-3">
       {options.map((o) => (
         <button
           key={o.value}
@@ -28,8 +27,10 @@ export function ModeSwitch({ mode, onChange }: { mode: Mode; onChange: (m: Mode)
           aria-selected={mode === o.value}
           onClick={() => onChange(o.value)}
           className={cn(
-            "rounded-xl px-4 py-3 text-left transition",
-            mode === o.value ? "bg-white shadow-sm" : "text-subtle hover:text-foreground",
+            "rounded-[20px] border-2 px-5 py-3 text-left transition focus-visible:outline-3 focus-visible:outline-sun",
+            mode === o.value
+              ? "border-brand bg-white text-brand-deep"
+              : "border-transparent bg-white/50 text-subtle hover:bg-white hover:text-foreground",
           )}
         >
           <span className="block text-lg font-semibold">{o.label}</span>
@@ -43,12 +44,12 @@ export function ModeSwitch({ mode, onChange }: { mode: Mode; onChange: (m: Mode)
 /** Öğrencinin göreceği ders: önce konu notları, sonra alıştırmalar. */
 export function LessonPreview({ notes, questions }: { notes: readonly string[]; questions: Question[] }) {
   return (
-    <Card className="p-6">
-      <CardTitle className="mb-1">Öğrencinin göreceği ders</CardTitle>
-      <p className="mb-4 text-sm text-subtle">Önce bu notlar, sonra aşağıdaki alıştırmalar. Yeşil seçenek doğru cevaptır.</p>
+    <Panel>
+      <h2 className="mb-1 text-lg font-bold text-brand-deep">Öğrencinin göreceği ders</h2>
+      <p className="mb-4 text-sm text-subtle">Önce bu notlar, sonra aşağıdaki alıştırmalar. İşaretli seçenek doğru cevaptır.</p>
       <ol className="mb-4 space-y-2">
         {notes.map((note, i) => (
-          <li key={i} className="flex gap-3 rounded-xl bg-brand/10 px-3 py-2.5">
+          <li key={i} className="flex gap-3 rounded-2xl bg-brand-soft px-4 py-3">
             <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-brand text-sm font-bold text-white">
               {i + 1}
             </span>
@@ -62,6 +63,6 @@ export function LessonPreview({ notes, questions }: { notes: readonly string[]; 
           <QuestionItem key={q.id + i} q={q} n={i + 1} />
         ))}
       </ol>
-    </Card>
+    </Panel>
   );
 }
