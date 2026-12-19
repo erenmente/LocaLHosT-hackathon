@@ -1,6 +1,6 @@
 # YANKI AI — Ses dalgalarıyla internetsiz yapay zekâ destekli eğitim ağı
 
-> Bu dosya ekibin ilk proje önerisidir, olduğu gibi saklanır. Hackathon'da **neyi yapacağımız** `01-plan.md`'de, **nasıl yapacağımız** `02-mimari.md`'de. 14. bölümdeki soruların cevapları `04-degerlendirme.md`'de.
+> Ekibin ilk proje önerisi, olduğu gibi saklanır. 19 Ara kararıyla ana hikâye SEED oldu (`00-oneri-seed.md`), buradaki sınıf modu zaman kalırsa yapılacak. 14. bölümdeki soruların cevapları `04-degerlendirme.md`'de.
 
 **Durum** — Eğitimde fırsat eşitliği hackathonu için proje önerisi. Aşağıdaki hız ve kapasite değerleri henüz gerçek cihazlarda doğrulanmamış hedeflerdir.
 

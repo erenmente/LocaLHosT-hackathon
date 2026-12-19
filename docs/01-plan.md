@@ -1,107 +1,103 @@
 # YANKI AI — Hackathon planı
 
-> Ekip için tek sayfalık özet. Saatler Türkiye saati. Son güncelleme: 19 Ara 19.05. Uygulama 20 Ara 10.00’da biter, sunum dosyası 12.00’ye kadar yüklenir, sunum 16.00.
-> Teknik ayrıntı: [02-mimari.md](02-mimari.md) · Test ve demo: [03-test-ve-demo.md](03-test-ve-demo.md) · Jüri soruları: [04-degerlendirme.md](04-degerlendirme.md) · İlk öneri: [00-oneri.md](00-oneri.md)
+> Ekip için özet. Saatler Türkiye saati. Son güncelleme: 19 Ara 20.15.
+> **Uygulama 20 Ara 10.00'da biter, sunum dosyası 12.00'ye kadar yüklenir, sunum 16.00.**
+> Teknik ayrıntı: [02-mimari.md](02-mimari.md) · Test ve demo: [03-test-ve-demo.md](03-test-ve-demo.md) · Jüri soruları: [04-degerlendirme.md](04-degerlendirme.md)
+> Öneriler: [00-oneri-seed.md](00-oneri-seed.md) (ana hikâye) · [00-oneri-wave.md](00-oneri-wave.md) (sınıf modu, ilk öneri)
 
 ## 1. Tek cümlede
 
-Deprem gibi afetlerden sonra internet, baz istasyonu ve elektrik kesildiğinde, **öğretmen laptopundaki yerel yapay zekâ** ile ilkokul ve ortaokul etkinliği hazırlar, bunu **birkaç saniyelik bir ses sinyaliyle** sınıftaki tüm telefonlara aynı anda gönderir. Öğrenciler internetsiz kendi seviyelerinde çalışır, cevaplar kamerayla toplanır, yapay zekâ bir sonraki adımı önerir.
+Deprem gibi afetlerden sonra okula gidemeyen ve interneti olmayan bir 4. sınıf öğrencisinin telefonuna, öğretmen **birkaç saniyelik bir ses sinyaliyle** o günün ders planını gönderir. Telefon (APK) planı **internetsiz** olarak kendi içindeki kütüphaneden matematik, Türkçe ve fen sorularına dönüştürür, cevapları kontrol eder, çocuk hata yapınca **hatanın nedenine göre ipucu** verir. Planı öğretmenin laptopundaki **yerel yapay zekâ** (Ollama) hazırlar.
 
 **Alt tema:** 1. Engelsiz Erişim (kriz anında eğitim, dezavantajlı bölgeler).
-**Hedef kitle:** Çadır kent, konteyner kent veya geçici sınıflarda okuyan 1–8. sınıf öğrencileri ve öğretmenleri.
+**Hedef kitle (hackathon):** 4. sınıf. Diğer sınıflar APK çıktıktan sonra.
+**Dersler:** Matematik, Türkçe, Fen Bilimleri. Müfredat MEB 4. sınıf kazanımlarından.
 
-## 2. Neden ses?
+## 2. Alınan kararlar (19 Ara)
 
-- Eşleştirme yok: Bluetooth gibi cihaz cihaz bağlanmak gerekmez, tek yayını odadaki herkes aynı anda duyar.
-- Altyapı yok: Wi-Fi modemi, SIM kart, baz istasyonu gerekmez. Her telefonda mikrofon var.
-- Yayına gömülebilir: Aynı ses paketi ileride radyo veya televizyon yayınına eklenebilir (afette en son kesilen kanallar).
-- Dürüst sınır: Ses yavaştır (saniyede 8–16 bayt). Bu yüzden **içerik değil, komut** gönderiyoruz. İçerik (şablonlar, çizim kodu) telefonda önceden yüklü.
-
-## 3. Stack kararı ve gerekçesi
-
-Öneri belgesindeki FastAPI + Flutter + SQLite yerine **repodaki Next.js iskeletiyle** devam ediyoruz.
-
-| Öneri belgesinde | Hackathonda | Neden |
+| Karar | Seçim | Neden |
 |---|---|---|
-| Flutter / Android uygulama | Next.js **PWA** (`/dinle` sayfası) | Kurulum yok, tek kod tabanı, ekip zaten bunu biliyor |
-| Python FastAPI yerel servis | Next.js API route (laptopta `npm start`) | İkinci dil ve sunucu yok |
-| Ollama / llama.cpp | **Ollama**, laptopta | Ücretsiz, gerçekten internetsiz. API kredimiz yok |
-| ggwave | **ggwave** npm paketi (WASM) | Hazır, tarayıcıda çalışıyor |
-| OpenCV + ArUco kartlar | **QR kod** kartlar + `jsqr` | Tarayıcıda tek paketle çalışır |
-| SymPy | TypeScript'te basit kontrol | Kesir/aritmetik doğrulaması birkaç satır |
-| SQLite / Supabase | `localStorage` | Çevrimdışı demo için yeterli. Supabase MVP'de kullanılmıyor |
-| OFDM, Reed–Solomon | Yok (ggwave'in kendi hata düzeltmesi var) | Zaman yok, gelecek sürüm |
+| Ana hikâye | **YANKI SEED** (evdeki çocuk, günlük plan sesle gelir). Sınıf modu (kamera ile cevap toplama) zaman kalırsa | Afet hikâyesine en iyi oturan, 14 saatte bitme ihtimali en yüksek |
+| Öğrenci uygulaması | **Android APK, Capacitor + TypeScript/React** (Play Store yok) | ggwave'in hazır JS sürümü var, öğretmen tarafıyla aynı dil ve ortak kod |
+| Öğretmen tarafı | Laptopta çalışan Next.js paneli (bu repo) | İskelet hazır |
+| Yapay zekâ | **Laptopta Ollama** (yerel, ücretsiz, internetsiz) | API kredimiz yok, "internetsiz" iddiasıyla uyumlu |
+| Ses ile veri | ggwave | Hazır, tarayıcı/WebView içinde çalışıyor |
+| Veritabanı | Yok. Telefonda `localStorage` | Supabase internet ister, MVP'de kullanılmıyor |
+| Ekran tasarımı | Öğrenci uygulamasını yapan kişinin yaratıcılığına bırakıldı | |
 
-## 4. Kapsam (önceliğe göre)
+## 3. Kapsam (önceliğe göre)
 
 **P0: Bunlar olmadan demo yok** (hedef: 00.30)
-1. Öğretmen sayfası: doğal dil isteği → yerel model → şablon + parametre önizlemesi → "Yayınla" düğmesi.
-2. Ses yayını ve alımı: laptop hoparlöründen paket, telefonda mikrofonla çözme, sağlama kontrolü.
-3. Kesir (pizza) etkinliği: `K` şablonu, SVG pizza + aynı tohumdan aynı 5 soru.
-4. Uçak modunda çalışma: `/dinle` sayfası telefonda önbellekten açılıyor.
-5. Kural tabanlı yedek: model yanıt vermezse istekten şablonu basit kurallarla seçmek.
+1. **Öğretmen paneli:** Plan formu (sınıf, ders başına soru sayısı, zorluk, odak konu) + "Yapay zekâya sor" kutusu: öğretmen düz cümle yazar, Ollama formu doldurur. Yazılım doğrular, öğretmen önizler, "Yayınla" ile hoparlörden ses paketi çıkar.
+2. **Ses hattı:** ggwave ile gönder (laptop) ve dinle (APK). Kanal, CRC ve sürüm kontrolü (`shared/yanki/protocol.ts` hazır).
+3. **APK:** Dinle ekranı → günlük plan açılır → **matematik** soruları tohumdan üretilir → cevap kontrolü.
+4. **Elde hatası teşhisi:** 35 + 27 = 52 gibi cevapta "eldeyi unutmuş olabilir" → ipucu → ara soru → asıl soruya dönüş.
+5. **Uçak modunda çalışma:** APK hiçbir şey indirmeden açılıyor ve paket alıyor.
 
-**P1: Demoyu güçlü yapanlar** (hedef: 04.30)
-6. Cevap toplama: öğrenci ekranında cevap QR'ı ve basılı QR kartlar, öğretmen kamerasıyla tarama, dağılım grafiği.
-7. Yapay zekâ analizi: cevap dağılımından kavram yanılgısı + takip etkinliği önerisi, tek tıkla yeniden yayın.
-8. Sesli mod (görme engelli öğrenci): soruyu sesli okuma (`speak`), dilimlere dokununca ton ve titreşim.
-9. Seviye uyarlama: yanlış cevapta aynı tohumdan daha kolay soru, ipucu.
-10. QR ile başlatma yedeği: aynı paket öğretmen ekranında QR olarak da görünür.
+**P1: Demoyu güçlü yapanlar** (hedef: 05.00)
+6. **Türkçe ve Fen:** Kütüphaneden günlük 5'er soru, yanlış seçeneğe bağlı ipuçları (Mali'nin içeriği).
+7. **Kişisel tekrar:** İlerleme telefonda tutulur. Zayıf konu (ör. çarpma %40) bir sonraki planda tekrar sorulur. İki telefonda farklı geçmiş → aynı yayından farklı tekrar.
+8. **Kayıtla yayın:** Öğretmen paneli yayını `.wav` olarak indirir. Başka telefondan çalınan kayıt da planı açar (WhatsApp sesli mesajı da denenir).
+9. **Çevrimdışı takvim:** Yayın gelmezse telefon son plana göre ertesi günü kendisi açar.
+10. **Sesli yönerge:** Soru ve ipucu sesli okunur (Capacitor TTS eklentisi, WebView'de tarayıcı sesi çalışmayabilir).
+11. **Yapay zekâ ile ipucu hazırlama:** Öğretmen panelinde hata türü için ipucu önerisi, öğretmen onaylar, kütüphaneye eklenir.
 
 **P2: Zaman kalırsa**
-11. Aritmetik alıştırma şablonu `A` (ilkokul dört işlem).
-12. Sayı doğrusu şablonu `S`.
-13. Ses yayını ölçüm ekranı (süre, deneme sayısı) jüriye canlı gösterim için.
+12. İlerleme özetini öğretmene aktarma: öğrenci ekranında QR, laptop kamerası okur, Ollama sınıf için öneri yazar.
+13. Telafi paketi (`T` türü): tek bir kazanım için ek alıştırma.
+14. Sınıf modu: kamera ile basılı kartlardan cevap toplama.
 
-**Kapsam dışı (sunumda "gelecek" diye anlatılır):** radyo/TV yayını, cihazdan cihaza aktarma (mesh), akustik geri dönüş, 100 kelimelik serbest metin aktarımı, çok dilli paketler, güneş enerjili istasyon.
+**Kapsam dışı (sunumda "gelecek"):** diğer sınıflar, Sosyal Bilgiler ve İngilizce, gerçek radyo yayını testi, 1–2. sınıf okuma-yazma etkinlikleri, cihazlar arası aktarım, Play Store.
 
-## 5. İş dağılımı
+## 4. İş dağılımı
 
-Her kişi kendi klasörlerinde çalışır. Ortak sözleşme `src/lib/yanki/protocol.ts` hazır. Değiştirmeden önce gruba yazın.
+Her kişi kendi klasöründe çalışır. Ortak dosya `shared/yanki/protocol.ts` hazır, değiştirmeden önce gruba yazın.
 
-| Kişi | Sorumluluk | Dosyalar |
+| Kişi | Sorumluluk | Klasörler |
 |---|---|---|
-| **Kişi A — Ses ve kamera** ([İsim]) | ggwave entegrasyonu (gönder/dinle), `<Listener>` bileşeni, service worker çevrimdışı önbelleği, sonra kamera ile QR tarama | `src/lib/yanki/audio.ts`, `src/lib/yanki/qr.ts`, `src/components/yanki/listener.tsx`, `src/components/yanki/qr-scanner.tsx`, `public/sw.js` |
-| **Kişi B — Öğrenci deneyimi** ([İsim]) | `/dinle` sayfası, etkinlik motoru, pizza SVG, soru üretimi, cevap QR'ı, sesli mod, seviye uyarlama | `src/app/dinle/`, `src/lib/yanki/activities/`, `src/components/yanki/activity/` |
-| **Eren — Öğretmen paneli, yapay zekâ, sunum** | Ollama kurulumu, `ai.ts`'e Ollama desteği, `/api/yanki/plan` ve `/api/yanki/analiz`, öğretmen sayfası, Vercel, sunum ve demo provası | `src/app/ogretmen/`, `src/app/api/yanki/`, `src/lib/ai.ts`, `src/lib/site.ts`, `docs/` |
+| **Mali — İçerik ve öğrenme motoru** | MEB 4. sınıf kazanımları (Mat, Türkçe, Fen). Matematik soru üreteçleri (toplama, çıkarma, çarpma, tohumla). Hata teşhisi kuralları (elde, onluk bozma, basamak) ve ipuçları. Türkçe/Fen soru bankası (JSON). Paketten günlük soru listesini üreten fonksiyon. Kişisel tekrar kuralları. **Arayüz yok, saf TypeScript.** | `shared/yanki/seed/`, `shared/yanki/content/` |
+| **[3. kişi] — Öğrenci uygulaması (APK)** | `ogrenci-app/` (Vite + React + Capacitor). Ekran tasarımı. ggwave ile dinleme (`shared/yanki/wave.ts`, gönderme kısmını Eren de kullanacak). Mikrofon izni. İlerlemeyi kaydetme. Çevrimdışı takvim. Sesli yönerge. APK derleme. | `ogrenci-app/`, `shared/yanki/wave.ts` |
+| **Eren — Öğretmen paneli, yapay zekâ, sunum** | Ollama'yı demo laptopuna kurma. `src/lib/ai.ts`'e Ollama desteği. `/api/yanki/plan` (P1'de `/api/yanki/ipucu`). Öğretmen sayfası: form + yapay zekâ kutusu + önizleme + yayınla + `.wav` indir. Ölçümler. Sunum ve demo provası. | `src/app/ogretmen/`, `src/app/api/yanki/`, `src/lib/ai.ts`, `docs/` |
 
-Engellenmemek için: A işini bitirene kadar B, `?paket=Y1|...` adres parametresiyle etkinliği açar. Eren, A bitene kadar "Yayınla" düğmesinde paketi ekrana yazar.
+**Birbirini beklememek için:**
+- Mali'nin fonksiyonları hazır olana kadar APK, sabit örnek sorularla ekranları kurar.
+- `wave.ts` hazır olana kadar Eren "Yayınla" düğmesinde paketi ekrana yazar, APK'da da paketi elle yapıştırma kutusu olur.
+- Herkes paketi aynı `encodePacket` / `decodePacket` ile üretir ve okur.
 
-## 6. Zaman çizelgesi
+## 5. Zaman çizelgesi
 
 | Saat | İş | Kilometre taşı |
 |---|---|---|
-| 19.00–19.45 | Herkes repoyu çeker, bu belgeleri okur. Eren Ollama + model indirir (internet varken!). A, telefonda https://waver.ggerganov.com ile laptop sesini almayı dener. | Ses fikri bu ortamda çalışıyor mu, 10 dakikada görürüz |
-| 19.45–22.30 | Faz 1: herkes kendi P0 parçası | |
-| **22.30** | **KT1:** Laptoptan yayın, telefonda paket ekrana düşüyor | Olmazsa: QR başlatma birincil olur, ses "deney" olarak sunulur |
-| 22.30–00.30 | Entegrasyon, Vercel'e deploy, uçak modu testi | |
-| **00.30** | **KT2:** Uçak modunda iki telefon aynı pizzayı açıyor | P0 bitti |
-| 00.30–04.30 | Faz 2: P1 özellikleri | |
+| 20.15–21.00 | APK iskeleti kurulur ve telefona yüklenir. Mali içerik ve kazanım listesine devam eder. Eren demo laptopuna Ollama kurar, panel iskeletini açar | |
+| **21.00** | **KT0 (en kritik):** APK telefonda açılıyor, mikrofon izni alıyor ve waver'dan gelen mesajı çözüyor | Olmazsa: öğrenci tarafı telefonda Chrome ile açılan web sayfası olarak demo edilir (aynı kod) |
+| 21.00–00.30 | Faz 1: herkes kendi P0 parçası | |
+| **00.30** | **KT1:** Laptoptan yayın → uçak modundaki APK günlük planı açıyor, matematik soruları ve elde ipucu çalışıyor | P0 bitti |
+| 00.30–05.00 | Faz 2: P1 özellikleri | |
 | 01.00–07.00 | Dönüşümlü uyku: herkes en az 2 saat, aynı anda en fazla bir kişi | |
-| 04.30–07.00 | Ölçümler (03 belgesindeki tablo), P2 ancak her şey bittiyse | |
-| **07.00** | **KT3: Özellik dondurma.** Bundan sonra yeni özellik yok, sadece hata düzeltme | |
-| 07.00–09.00 | Hata düzeltme, demo provası 1, yedek demo videosu çekimi | |
-| 09.00–10.00 | Son build, son deploy, telefonlarda önbelleği yenile | **10.00 uygulama bitti** |
+| 05.00–07.00 | Ölçümler (03 belgesi), P2 ancak her şey bittiyse | |
+| **07.00** | **KT2: Özellik dondurma.** Sadece hata düzeltme | |
+| 07.00–09.00 | Hata düzeltme, demo provası 1, yedek demo videosu | |
+| 09.00–10.00 | Son APK, demo telefonlarına kurulum, son kontrol | **10.00 uygulama bitti** |
 | 10.00–12.00 | Slaytlar (ölçüm sonuçları dahil), sunum dosyasını yükle | **12.00 sunum yüklendi** |
 | 12.00–15.30 | Demo provası ×3, jüri soruları (04 belgesi), dinlenme | |
 | 15.30–16.00 | Demo öncesi kontrol listesi (03 belgesi) | |
 | **16.00** | **Sunum** | |
 
-## 7. Riskler ve yedekler
+## 6. Riskler ve yedekler
 
 | Risk | Olasılık | Yedek |
 |---|---|---|
-| Sunum salonu gürültülü, ses alınmıyor | Orta | Telefonları hoparlöre 1 m yakın tut, yayını 3 kez tekrarla, son çare QR başlatma |
-| Mikrofon izni / HTTPS sorunu | Yüksek (önlenebilir) | `/dinle` mutlaka Vercel (https) üzerinden açılsın. Demo için Android Chrome kullan |
-| Önbellek boş, uçak modunda sayfa açılmıyor | Orta | Demo öncesi kontrol listesi (03 belgesi): `/dinle` internetliyken bir kez açılır |
-| Yerel model yavaş veya Türkçesi zayıf | Orta | Küçük model, demo öncesi ısıtma, kural tabanlı yedek, model çıktısı her zaman doğrulanır |
-| Laptopta Supabase açık, internetsiz giriş bozuluyor | Yüksek | Demo laptopunda `.env.local` içinde Supabase satırları boş (demo modu) |
-| ggwave Next.js içinde yüklenmiyor | Düşük | Yalnızca tarayıcıda `import()` ile yükle. Olmazsa paketin `ggwave.js` dosyasını `public/`a koy |
+| APK içinde mikrofon çalışmıyor | Orta | 21.00'de test ediyoruz. Olmazsa öğrenci tarafı Chrome'da web sayfası olarak gösterilir |
+| Eski telefonda ggwave çalışmıyor | Orta | Demo telefonlarını önceden seç: Android 8+, güncel Android System WebView |
+| Sunum salonu gürültülü | Orta | Telefonu hoparlöre 1 m yakın tut, yayını 3 kez tekrarla, son çare paketi elle yapıştırma kutusu |
+| Yerel model yavaş veya Türkçesi zayıf | Orta | Form elle de doldurulabiliyor, model sadece kolaylık. Demo öncesi modeli ısıt |
+| İçerik yanlışı (yanlış cevap, müfredat dışı soru) | Orta | Mali her soruyu MEB kazanımıyla eşleştirip kontrol eder. Matematikte cevap kodla hesaplanır |
+| APK derlemesi uzun sürüyor | Orta | Derleme GitHub'da otomatik. Son APK en geç 09.00'da alınır |
 
-## 8. Teslimde neler olacak
+## 7. Teslimde neler olacak
 
-- Çalışan PWA (Vercel adresi) + laptopta öğretmen paneli
+- Öğrenci APK'sı + laptopta öğretmen paneli
 - Bu `docs/` klasörü
 - 2 dakikalık yedek demo videosu
 - Ölçüm tablosu (gerçek sayılar, tahmin değil)
-- 5–7 slaytlık sunum
+- Sunum dosyası (12.00'ye kadar yüklenecek)

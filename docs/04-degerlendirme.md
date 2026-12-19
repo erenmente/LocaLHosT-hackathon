@@ -1,18 +1,19 @@
 # YANKI AI — Teknik değerlendirme ve jüri hazırlığı
 
-> Öneri belgesinin 14. bölümündeki soruların kısa cevapları. **[Ölçüldü]** yazmayan her sayı tahmindir. Ölçtükçe `olcumler.md`'ye yazıp burayı güncelleyin.
+> İlk önerinin (`00-oneri-wave.md`) 14. bölümündeki soruların kısa cevapları, ana hikâye SEED'e göre güncellendi. **[Ölçüldü]** yazmayan her sayı tahmindir. Ölçtükçe `olcumler.md`'ye yazıp burayı güncelleyin.
 
 ## 1. Uygulanabilirlik
 
 | Bileşen | Durum |
 |---|---|
-| Şablon + parametre komutunu sesle göndermek (10–40 bayt) | Uygulanabilir. ggwave bunun için yapılmış. Gürültüde ölçülmeli |
+| Günlük plan komutunu sesle göndermek (~34 bayt) | Uygulanabilir. ggwave bunun için yapılmış. Gürültüde ölçülmeli |
 | Telefonda aynı tohumdan aynı soruları üretmek | Kesin çalışır, saf yazılım |
-| SVG ile kesir/sayı doğrusu çizimi | Kesin çalışır |
-| Yerel küçük modelin şablon seçmesi | Çalışır, Türkçe kalitesi denenmeli. Kural tabanlı yedek şart |
-| QR ile cevap toplama | Çalışır. Çok kartı aynı anda okumak zor, tek tek taranır |
+| Matematik hata teşhisi (elde, onluk bozma) | Kesin çalışır, kurallı |
+| ggwave'in APK (WebView) içinde mikrofonla çalışması | **İlk iş test edilecek** (21.00) |
+| Yerel küçük modelin plan önermesi | Çalışır, Türkçe kalitesi denenmeli. Kural tabanlı yedek şart |
 | 100 kelimelik serbest metni sesle aktarmak | **Deney gerektirir**, hackathonda yapılmayacak |
-| Akustik geri dönüş (telefondan öğretmene ses) | **Deney gerektirir**, çakışma sorunu var, kapsam dışı |
+| Akustik geri dönüş (telefondan öğretmene ses) | **Deney gerektirir**, kapsam dışı |
+| Gerçek FM radyo yayınında paketin korunması | **Deney gerektirir**. Hackathonda kayıttan çalma ve WhatsApp sesli mesajıyla yaklaşık olarak deneniyor |
 
 ## 2–3. Hız ve 100 kelimelik metin hesabı
 
@@ -42,13 +43,13 @@ Hızlandırma yolları: daha geniş bant (OFDM, çok taşıyıcı), daha kısa k
 
 | Aşama | Nasıl ölçülür |
 |---|---|
-| İstekten etkinlik hazırlama | Öğretmenin etkinliği hazırlama süresi (elle vs. YZ ile). Model önerisinin doğrulamadan ilk seferde geçme oranı |
-| Cevap dağılımından kavram yanılgısı bulma | Öğretmenin seçtiği teşhis ile modelinkinin örtüşme oranı |
-| Takip etkinliği | Takip sonrası doğru cevap oranındaki artış |
+| Öğretmenin cümlesinden günlük plan | Plan hazırlama süresi (elle vs. YZ ile). Model önerisinin doğrulamadan ilk seferde geçme oranı |
+| İpucu ve ara soru hazırlama | Öğretmenin değiştirmeden onayladığı öneri oranı |
+| İpucu sonrası öğrenme (telefonda, kurallı) | İpucundan sonra takip sorusundaki doğru oranı |
 
 ## 7. Farkımız
 
-Kolibri, RACHEL, Internet-in-a-Box gibi çevrimdışı eğitim sistemleri **yerel Wi-Fi sunucusu** kurar. Plickers basılı kartla cevap toplar ama internetli. Biz: altyapı kurmadan **tek ses yayınıyla bire-çok başlatma**, **yerel yapay zekâyla öğretmene içerik hazırlatma** ve telefonsuz öğrenciyi kartla dahil etme. Ses paketinin ileride radyo/TV'ye gömülebilmesi afet için ayırt edici.
+Kolibri, RACHEL, Internet-in-a-Box gibi çevrimdışı eğitim sistemleri **yerel Wi-Fi sunucusu** kurar. Plickers basılı kartla cevap toplar ama internetli. Biz: altyapı kurmadan, **radyo, anons hoparlörü veya ses kaydıyla** taşınabilen birkaç saniyelik bir sinyalle öğretmenin evdeki çocuğun gününü yönlendirmesi; **yerel yapay zekâyla** plan hazırlama; telefonda **hatanın nedenine göre** ipucu. İçerik bir kez yüklenir, sonra internet hiç gerekmez.
 
 ## 8. Gürültüde güvenilirlik
 
@@ -64,36 +65,40 @@ Artırmak: yayını 3 kez tekrar, CRC ile bozuk paketi reddetme, telefonu hoparl
 | Hız | Çok düşük | Orta | Yüksek | Çok yüksek |
 | Radyo/TV'ye gömülebilir | **Evet** | Hayır | Hayır (TV ekranında olur) | Hayır |
 
-Dürüst cevap: QR güçlü bir rakip, bu yüzden yedek olarak ekledik. Sesin asıl avantajı görüş hattı istememesi ve yayın kanallarına taşınabilmesi.
+Dürüst cevap: aynı odadaysak QR güçlü bir rakip. SEED'de öğretmen ve çocuk aynı yerde değil: sesin asıl avantajı radyo, anons ve kayıtla **uzağa** taşınabilmesi.
 
 ## 10. Eşitliğe doğrudan katkı yapan özellikler
 
-- Görme engelli öğrenci için sesli grafik ve titreşim (aynı derse aynı anda katılım)
-- Telefonu olmayan öğrenci için basılı kart
-- Aynı soru setinde seviyeye göre kolaylaşan alıştırma
+- Okula gidemeyen çocuğun öğretmeniyle bağının kopmaması
+- Hatanın nedenine göre ipucu (evde yardım edecek yetişkin olmasa da)
+- Aynı yayından her çocuğa kendi eksiğine göre tekrar
+- Sesli yönerge (okuma güçlüğü, P1)
 - Gelecekte: ana dil paketi (Kürtçe, Arapça), radyo ile köylere yayın
 
 ## 11. MVP
 
-`01-plan.md`, bölüm 4. Özetle: kesir pizzası + ses yayını + uçak modu + yerel model önerisi (P0), kartla toplama + YZ analizi + sesli mod (P1).
+`01-plan.md`, bölüm 3. Özetle: öğretmen paneli + yerel model planı + ses yayını + APK'da matematik ve elde ipucu (P0); Türkçe/fen, kişisel tekrar, kayıtla yayın, çevrimdışı takvim (P1).
 
 ## 12. Jürinin sorabileceği sorular
 
 | Soru | Cevap |
 |---|---|
-| "Uygulama zaten telefonda, neden ses? QR yetmez mi?" | QR'ı da yaptık. Ses görüş hattı istemez, radyo/TV'ye gömülebilir. Ölçüm tablosunda ikisini karşılaştırdık |
+| "İçerik zaten telefondaysa ses yayını neden gerekli?" | Öğretmen uzaktan günün konusunu, zorluğu, tekrar edilecek konuyu ve ortak sınavı değiştirebiliyor. Yayın kaçarsa telefon kendi takvimiyle devam ediyor |
+| "Neden QR değil?" | QR aynı odada olmayı ister. Ses radyo, anons ve kayıtla uzağa gider |
 | "Uygulama telefona nasıl yüklendi? İnternet yokken?" | Afetten önce veya bir kez internete erişildiğinde. Gelecekte öğretmenden öğrenciye yerel aktarım. Dürüst sınır |
-| "Öğrencilerin telefonu var mı?" | Herkesin yok, bu yüzden kartla cevap. Ailenin tek telefonu da yeter |
-| "Küçük model yanlış soru üretirse?" | Model sadece şablon ve parametre önerir, yazılım doğrular, öğretmen onaylar. Model soru metni yazmaz |
+| "Öğrencilerin telefonu var mı?" | Ailenin tek telefonu yeter, akşam o telefonla çalışılabilir. Ucuz Android telefonda çalışacak şekilde tasarlandı |
+| "Küçük model yanlış soru üretirse?" | Model soru yazmaz, sadece plan (sayılar) önerir. Sorular onaylı kütüphaneden ve kodla üretilir, öğretmen önizlemeyi onaylar |
+| "Öğretmen çocuğun durumunu nasıl öğreniyor?" | Radyo tek yönlü. Çocuk bir görevliye ulaşınca telefondaki özet aktarılır (P2). Bunu dürüstçe sınır olarak söylüyoruz |
 | "Elektrik yok, laptop nasıl çalışıyor?" | Laptop + powerbank birkaç ders yeter. Güneş paneli gelecek sürüm |
-| "Gürültülü çadırda çalışır mı?" | Ölçtüğümüz sonuçları gösteriyoruz (alım oranı, tekrar sayısı) |
-| "Başka biri sahte yayın yaparsa?" | Oturum numarası ve CRC var. İmza (gerçek güvenlik) gelecek sürüm |
-| "Neden yapay zekâ gerekli?" | Afette öğretmen sayısı az, kalabalık karma sınıf. Etkinlik hazırlama ve yanılgı teşhisi süresini kısaltıyor |
-| "Gizlilik?" | Öğrenci verisi telefonda kalır, öğretmen sadece toplu dağılımı görür |
+| "Gürültülü çadırda / radyoda çalışır mı?" | Ölçtüğümüz sonuçları gösteriyoruz (alım oranı, tekrar sayısı) |
+| "Başka biri sahte yayın yaparsa?" | Kanal numarası ve CRC var. İmza (gerçek güvenlik) gelecek sürüm |
+| "Neden yapay zekâ gerekli?" | Afette öğretmen az, öğrenci dağınık. Plan ve ipucu hazırlama süresini kısaltıyor. Telefondaki kişiselleştirme bilerek kurallı: hızlı, güvenilir, ucuz telefonda çalışır |
+| "Gizlilik?" | Yayında isim veya bireysel sonuç yok. İlerleme telefonda kalır |
+| "Uygulama bir web sitesini paketlemek değil mi?" | İnternetsiz çalışan, izinleri olan gerçek bir Android uygulaması. Öğretmen tarafıyla ortak kod için bu yolu seçtik |
 
 ## 13. Sadeleştirme (neleri çıkardık)
 
-FastAPI, Flutter, SQLite, OpenCV/ArUco, SymPy, OFDM/Reed–Solomon, mesh, akustik geri dönüş. Hepsinin yerine mevcut Next.js iskeleti, QR ve TypeScript doğrulaması.
+FastAPI, Flutter, SQLite, OpenCV/ArUco, SymPy, OFDM/Reed–Solomon, mesh, akustik geri dönüş, sınıf içi kamera toplama (P2), 5 yerine 3 ders, tek sınıf. Yerine: Next.js öğretmen paneli, Capacitor APK, ortak TypeScript kodu.
 
 ## 14. Benzer projeler
 
@@ -103,8 +108,8 @@ FastAPI, Flutter, SQLite, OpenCV/ArUco, SymPy, OFDM/Reed–Solomon, mesh, akusti
 - Google Tone (2015): Chrome eklentisi, adresleri sesle paylaşıyordu
 - [Chirp](https://en.wikipedia.org/wiki/Chirp_(company)): ticari ses ile veri aktarımı, 2020'de Sonos aldı
 
-Hiçbiri ses yayını + yerel yapay zekâ + telefonsuz kart birleşimini afet sınıfı için yapmıyor (bildiğimiz kadarıyla, sunumdan önce bir kez daha arayın).
+Hiçbiri ses/radyo ile günlük plan + yerel yapay zekâ + hata teşhisli kişisel tekrar birleşimini afet için yapmıyor (bildiğimiz kadarıyla, sunumdan önce bir kez daha arayın).
 
 ## 15. Sosyal girişime dönüşmesi
 
-AFAD, UNICEF, Milli Eğitim gibi kurumlarla afet eğitim kitine (laptop + powerbank + basılı kart + önceden yüklü telefon uygulaması) dönüşebilir. Açık kaynak şablon kataloğu, gönüllü öğretmenlerin şablon eklemesi, radyo istasyonlarıyla ortaklık. Gelir: kurum lisansı ve kit satışı, öğrenciye ücretsiz.
+AFAD, UNICEF, Milli Eğitim gibi kurumlarla afet eğitim kitine (öğretmen laptopu + powerbank + önceden yüklü APK) dönüşebilir. TRT/yerel radyolarla günlük yayın kuşağı, açık kaynak içerik kütüphanesi, gönüllü öğretmenlerin içerik eklemesi. Gelir: kurum lisansı ve kit satışı, öğrenciye ücretsiz.

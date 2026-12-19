@@ -1,149 +1,188 @@
 # YANKI AI — Mimari
 
-## 1. Cihazlar ve nerede ne çalışıyor
+## 1. Parçalar ve nerede çalıştıkları
 
 ```mermaid
 flowchart LR
     subgraph L["Öğretmen laptopu (internet yok)"]
         O["Ollama<br/>localhost:11434"]
-        N["Next.js (npm start)<br/>localhost:3000/ogretmen"]
+        N["Öğretmen paneli<br/>Next.js, localhost:3000/ogretmen"]
         H(("Hoparlör"))
-        K(("Kamera"))
+        W[".wav kaydı"]
         N <--> O
         N --> H
-        K --> N
+        N --> W
     end
-    subgraph T["Öğrenci telefonları (uçak modu)"]
-        P["PWA /dinle<br/>önbellekten açılır"]
+    subgraph T["Öğrenci telefonu (uçak modu)"]
+        A["YANKI APK<br/>Capacitor + React"]
+        K["Kütüphane<br/>sorular, ipuçları"]
+        S["İlerleme<br/>localStorage"]
         M(("Mikrofon"))
-        M --> P
+        M --> A
+        K --> A
+        A <--> S
     end
-    H -- "ses paketi ~2 sn" --> M
-    P -- "ekranda cevap QR'ı / basılı kart" --> K
+    H -- "ses paketi ~3 sn" --> M
+    W -. "kayıt başka telefondan / radyodan çalınır" .-> M
 ```
 
-- **Öğretmen tarafı** laptopta yerel çalışır: `npm run build && npm start`, tarayıcıda `http://localhost:3000/ogretmen`. `localhost` güvenli sayıldığı için mikrofon/kamera izinleri sorunsuz.
-- **Öğrenci tarafı** Vercel'deki `https://...vercel.app/dinle` adresinden **internet varken bir kez** açılır, service worker sayfayı ve JS dosyalarını önbelleğe alır. Sonra uçak modunda da açılır. Mikrofon için HTTPS şart, bu yüzden Vercel gerekli (ücretsiz plan yeter).
-- **Supabase MVP'de yok.** Demo laptopunda `.env.local` içindeki Supabase satırları boş bırakılır, uygulama demo modunda açılır (girişsiz). İnternetsiz ortamda giriş zaten çalışmaz.
+| Parça | Ne | Nerede |
+|---|---|---|
+| Öğretmen paneli | Next.js (bu repo, `src/`) | Laptopta `npm run build && npm start`, tarayıcıda `http://localhost:3000/ogretmen` |
+| Yapay zekâ | Ollama + küçük model | Laptopta, `http://localhost:11434` |
+| Öğrenci uygulaması | Vite + React + Capacitor → APK | `ogrenci-app/` klasörü, telefona APK olarak kurulur |
+| Ortak kod | Ses paketi, ggwave, soru üretimi, içerik | `shared/yanki/`, iki taraf da kullanır |
+
+**Neden iki ayrı uygulama?** Next.js'in sunucu kısmı (API, Ollama çağrısı) APK'nın içine konamaz. Öğrenci uygulaması sunucusuz, tamamen telefonda çalışan bir uygulama olmalı. Ortak kod `shared/` klasöründe olduğu için iki kez yazılmaz.
+
+**Supabase yok.** Demo laptopunda `.env.local` içindeki Supabase satırları boş bırakılır, öğretmen paneli demo modunda (girişsiz) açılır.
 
 ## 2. Akış
 
 ```mermaid
 sequenceDiagram
     participant Ö as Öğretmen
-    participant S as Öğretmen sayfası
+    participant P as Öğretmen paneli
     participant AI as Ollama (yerel)
-    participant Tel as Öğrenci telefonu
-    Ö->>S: "5. sınıf, 8 dilimli pizzanın 3'ü, 5 soru"
-    S->>AI: /api/yanki/plan (istek + şablon kataloğu)
-    AI-->>S: {"template":"K","params":[8,3,5,42],"aciklama":"..."}
-    S->>S: Doğrula (aralıklar, pay<payda). Hatalıysa kural tabanlı yedek
-    S->>Ö: Önizleme (aynı pizza bileşeni)
-    Ö->>S: Yayınla
-    S->>Tel: ggwave ses paketi "Y1|7|1|K|8,3,5,42|6E" (3 kez)
-    Tel->>Tel: Çöz, sağlama ve sürüm kontrolü, aynı paketi yok say
-    Tel->>Tel: Etkinliği yerelde üret (tohum 42 → aynı sorular)
-    Tel-->>S: Cevap QR'ı / basılı QR kart, kamerayla
-    S->>AI: /api/yanki/analiz (cevap dağılımı)
-    AI-->>S: Olası kavram yanılgısı + takip etkinliği paketi
-    Ö->>S: Takibi yayınla
+    participant Tel as Öğrenci APK
+    Ö->>P: "Yarın 4. sınıf, çarpmada zorlanıyorlar, 20 soru"
+    P->>AI: /api/yanki/plan
+    AI-->>P: {sinif:4, zorluk:2, mat:10, turkce:5, fen:5, odak:3}
+    P->>P: validateParams ile doğrula, gün ve tohum ekle
+    P->>Ö: Önizleme (aynı fonksiyonla üretilen sorular)
+    Ö->>P: Yayınla
+    P->>Tel: ggwave ses paketi (3 kez) veya .wav kaydı
+    Tel->>Tel: decodePacket: kanal, sürüm, CRC kontrolü
+    Tel->>Tel: buildDailyPlan(paket, ilerleme) → soru listesi
+    Tel->>Tel: Çocuk çözer, checkAnswer + diagnose → ipucu
+    Tel->>Tel: İlerleme kaydedilir, zayıf konular sonraki plana eklenir
 ```
 
 ## 3. Ses paketi biçimi (v1)
 
-ggwave metin (string) taşıdığı için paket okunabilir ASCII'dir. Hata ayıklaması kolay, ~20 bayt, ggwave'in hızlı protokolünde yaklaşık 1,5–3 saniye (ölçülecek).
+ggwave metin taşıdığı için paket okunabilir ASCII'dir. ~34 bayt, ggwave'in hızlı protokolünde yaklaşık 2–4 saniye (ölçülecek).
 
 ```
-Y1|<oturum>|<paket>|<şablon>|<p1,p2,...>|<sağlama>
-Y1|7|1|K|8,3,5,42|6E
+Y1|<kanal>|<paket>|<tür>|<p1,p2,...>|<sağlama>
+Y1|7|1|G|1,4,12,2,10,5,5,3,8492|47
 ```
 
 | Alan | Anlam |
 |---|---|
-| `Y1` | Sihirli önek + biçim sürümü. Başka sürümü olan telefon "uygulamayı güncelle" der |
-| oturum | 0–255, öğretmen sayfası açılınca rastgele. Başka sınıfın yayınını ayırır |
-| paket | 0–255, her yeni etkinlikte +1. Aynı paket 3 kez yayınlanır, telefon tekrarları yok sayar |
-| şablon | Tek harf, aşağıdaki katalog |
-| parametreler | Virgülle ayrılmış tam sayılar (negatif olabilir) |
-| sağlama | Önceki kısmın CRC-8'i, 2 hane hex. Tutmazsa etkinlik **açılmaz**, "tekrar dinleniyor" yazar |
+| `Y1` | Biçim sürümü. Farklı sürüm gelirse "uygulamayı güncelle" denir |
+| kanal | 0–255, öğretmenin sınıf kodu. Öğrenci ilk açılışta bir kez girer. Başka sınıfın yayını yok sayılır (radyoda farklı sınıflar arka arkaya yayınlanabilir) |
+| paket | 0–255, her yeni yayında +1. Aynı paket 3 kez gelir, telefon tekrarları yok sayar |
+| tür | `G` günlük plan, `T` telafi (P2) |
+| parametreler | Virgülle ayrılmış tam sayılar, sıra aşağıda |
+| sağlama | CRC-8, 2 hane hex. Tutmazsa plan **açılmaz**, "tekrar dinleniyor" yazar |
 
-Kodlama/çözme ve doğrulama `src/lib/yanki/protocol.ts` içinde hazır. Herkes bunu kullanır, kendi ayrıştırıcısını yazmaz.
+**`G` günlük plan parametreleri (sırayla):**
 
-## 4. Şablon kataloğu
+| # | Ad | Aralık | Örnek |
+|---|---|---|---|
+| 1 | kütüphane sürümü | 1–9 | 1 |
+| 2 | sınıf | 1–8 | 4 |
+| 3 | gün | 1–366 | 12 |
+| 4 | zorluk | 1–3 | 2 |
+| 5 | matematik soru sayısı | 0–20 | 10 |
+| 6 | Türkçe soru sayısı | 0–20 | 5 |
+| 7 | fen soru sayısı | 0–20 | 5 |
+| 8 | odak | 0 yok, 1 toplama, 2 çıkarma, 3 çarpma, 4 bölme | 3 |
+| 9 | tohum | 0–65535 | 8492 |
 
-| Kod | Şablon | Parametreler | Sınıf | Öncelik |
-|---|---|---|---|---|
-| `K` | Kesir pizzası | payda (2–12), pay (0–payda), soru sayısı (1–10), tohum | 3–6 | P0 |
-| `A` | Dört işlem alıştırması | işlem (1 + / 2 − / 3 × / 4 ÷), sınıf (1–8), zorluk (1–3), soru sayısı, tohum | 1–8 | P2 |
-| `S` | Sayı doğrusu | başlangıç, bitiş, işaretli sayı | 2–7 | P2 |
+Kod: `shared/yanki/protocol.ts` (hazır, test edildi). Herkes `encodePacket` / `decodePacket` kullanır, kendi ayrıştırıcısını yazmaz.
 
-Aynı şablon + aynı tohum = tüm telefonlarda aynı sorular (`seededRandom` hazır). Bu, "ortak sınav" modudur. Alıştırma modunda telefon yanlış cevaptan sonra tohumu kendi değiştirip daha kolay soru üretir.
+## 4. Öğrenme motoru (Mali, `shared/yanki/seed/`)
 
-Yeni şablon eklemek: katalogda harf ve aralıkları tanımla (`protocol.ts` içindeki `TEMPLATES`), `src/lib/yanki/activities/` altında üretici yaz, `src/components/yanki/activity/` altında çizici yaz.
+Arayüzden bağımsız, saf TypeScript. Hem APK hem öğretmen önizlemesi kullanır.
 
-## 5. Yapay zekânın yeri
+```ts
+// Önerilen fonksiyonlar (imzalar değişebilir, değişirse gruba yazın)
+type Subject = "mat" | "turkce" | "fen";
+type Question = {
+  id: string;            // ör. "mat-top-35-27"
+  subject: Subject;
+  skill: string;         // kazanım kodu, ör. "M.4.1.2.1"
+  text: string;          // "35 + 27 = ?"
+  choices?: string[];    // çoktan seçmeli ise
+  answer: string;        // doğru cevap
+};
+type Diagnosis = { errorType: string; hint: string; stepQuestion?: Question } | null;
 
-Model **sadece öneri verir**, paketi hiçbir zaman doğrudan üretmez. Çıktısı JSON'dur ve `validatePlan()` ile katalog aralıklarına göre kontrol edilir. Geçersizse kural tabanlı yedek devreye girer, öğretmen her zaman önizlemeyi görür.
+buildDailyPlan(packet: Packet, progress: Progress): Question[]   // aynı paket + aynı ilerleme = aynı sorular
+checkAnswer(q: Question, given: string): boolean
+diagnose(q: Question, given: string): Diagnosis                  // 35+27=52 → "elde", ipucu, ara soru
+updateProgress(progress: Progress, q: Question, correct: boolean): Progress
+```
+
+- Matematik soruları üreteçle (`seededRandom(tohum + gün)`), cevap kodla hesaplanır.
+- Türkçe ve fen soruları `shared/yanki/content/` altındaki JSON soru bankasından tohumla seçilir.
+- Kişisel tekrar: başarı oranı düşük kazanımlardan ek soru. Bu kısım ilerlemeye bağlı olduğu için iki telefonda farklı olabilir. Ortak kısım (paketteki soru sayıları) herkeste aynıdır.
+
+**Hata teşhisi örnekleri (P0'da en az ilki):**
+
+| Hata | Nasıl anlaşılır | İpucu |
+|---|---|---|
+| Eldeyi unutma (toplama) | Verilen cevap = doğru cevap − 10 ve birler toplamı ≥ 10 | "5 ile 7'yi topladığında 12 ediyor. 12 birlik kaç onluk ve kaç birlik eder?" |
+| Onluk bozmayı unutma (çıkarma) | Her basamakta büyükten küçük çıkarılmış (42 − 17 = 35) | "2'den 7 çıkmaz. Onlar basamağından 1 onluk alırsan birler kaç olur?" |
+| Basamak karıştırma | Cevabın rakamları ters (62 yerine 26) | "Önce birler basamağına bak." |
+| Çarpım tablosu | Komşu çarpımın sonucu (7 × 8 yerine 48 = 6 × 8 veya 63 = 7 × 9) | "7 × 8'i 7 × 7'ye bir 7 daha ekleyerek bul." |
+
+## 5. Ses (`shared/yanki/wave.ts`)
+
+- `sendPacket(text)`: ggwave ile ses üretir, hoparlörden çalar. `packetToWav(text)`: aynı sesi `.wav` dosyası olarak verir.
+- `listen(onText)`: mikrofonu açar, çözülen her metni bildirir. Dönen fonksiyon dinlemeyi durdurur.
+- ggwave yalnızca istemci tarafında yüklenir: `await import("ggwave")`.
+- APK'da mikrofon izni için `AndroidManifest.xml` içinde `RECORD_AUDIO` ve `MODIFY_AUDIO_SETTINGS` gerekir. Capacitor, WebView'in mikrofon isteğini bu izinle karşılar. 21.00'de ilk test edilecek şey bu.
+
+## 6. Yapay zekâ (Eren, `src/app/api/yanki/`)
+
+Model **sadece öneri verir**, paketi hiçbir zaman doğrudan üretmez. Çıktısı JSON'dur ve `validateParams()` ile kontrol edilir. Geçersizse form boş kalır, öğretmen elle doldurur.
 
 | Uç nokta | Girdi | Model çıktısı (JSON) |
 |---|---|---|
-| `POST /api/yanki/plan` | öğretmenin isteği | `{ template, params, title, teacherNote }` |
-| `POST /api/yanki/analiz` | etkinlik + cevap dağılımı (ör. `{ "3/8": 9, "3/5": 6, "5/8": 3 }`) | `{ misconception, explanation, followUp: { template, params } }` |
+| `POST /api/yanki/plan` | öğretmenin cümlesi | `{ sinif, zorluk, mat, turkce, fen, odak, aciklama }` |
+| `POST /api/yanki/ipucu` (P1) | hata türü + örnek soru | `{ ipucu, araSoru }` → öğretmen onaylarsa kütüphaneye |
+| `POST /api/yanki/ozet` (P2) | öğrencilerden toplanan ilerleme | `{ zayifKonular, oneri }` |
 
 Ollama çağrısı (ek paket gerekmez):
 
 ```ts
-const res = await fetch("http://localhost:11434/api/chat", {
+const res = await fetch(`${process.env.OLLAMA_URL}/api/chat`, {
   method: "POST",
   body: JSON.stringify({ model: process.env.OLLAMA_MODEL, messages, format: "json", stream: false }),
 });
 const { message } = await res.json(); // message.content JSON metni
 ```
 
-`src/lib/ai.ts` içine `LLM_PROVIDER=ollama|anthropic` anahtarı eklenecek. Varsayılan `ollama`. Böylece ileride API kredisi olursa tek satırla Claude'a geçilir.
+`src/lib/ai.ts` içine `LLM_PROVIDER=ollama|anthropic` anahtarı eklenecek, varsayılan `ollama`. Model adı Mali'nin denemesine göre seçilir (`.env.local` içinde `OLLAMA_MODEL`).
 
-**Model seçimi:** 20.00'ye kadar Ollama'da iki küçük çok dilli model (ör. `gemma3:4b`, `qwen2.5:3b`) aynı üç Türkçe istekle denenir, JSON'u en tutarlı veren seçilir. Model adı `.env.local` içinde `OLLAMA_MODEL`.
-
-## 6. Cevap toplama
-
-- Telefonlu öğrenci: cevabını seçince ekranda QR belirir, içinde `C|<oturum>|<paket>|<öğrenci no>|<cevap>`.
-- Telefonsuz öğrenci: basılı kart. Her öğrenciye A/B/C/D yazan 4 küçük QR (aynı biçim, paket alanı `*`). Demo için 4–8 kart yazdırılır.
-- Öğretmen sayfası kamerayı açar, `jsqr` ile kareleri tarar, aynı öğrencinin son cevabını tutar, dağılımı çubuk grafikle gösterir.
-
-## 7. Çevrimdışı önbellek
-
-`public/sw.js` şu an sadece `/offline` sayfasını önbelleğe alıyor. Yapılacak (Kişi A):
-- `PRECACHE` listesine `/dinle` eklenir.
-- Sayfa isteklerinde: önce ağ, olmazsa **aynı adresin önbellekteki kopyası**, o da yoksa `/offline`.
-- `CACHE` sürümü her deploy'da artırılır (`app-v2`, ...).
-- `/dinle` giriş istemez (`roles.ts` panellerine dahil değil), bu yüzden `proxy.ts` yönlendirmez.
-
-## 8. Klasör yapısı (hedef)
+## 7. Klasör yapısı (hedef)
 
 ```
-src/
-  app/
-    dinle/page.tsx                 # B: öğrenci dinleme + etkinlik (girişsiz)
-    ogretmen/page.tsx              # Eren: istek → önizleme → yayın → toplama
-    api/yanki/plan/route.ts        # Eren
-    api/yanki/analiz/route.ts      # Eren
-  lib/yanki/
-    protocol.ts                    # ORTAK, hazır: paket biçimi, katalog, doğrulama, tohumlu rastgele
-    audio.ts                       # A: ggwave gönder/dinle
-    qr.ts                          # A: kamera + jsqr
-    activities/kesir.ts            # B: soru üretici
-  components/yanki/
-    listener.tsx                   # A: <Listener onPacket={...} />
-    qr-scanner.tsx                 # A
-    activity/pizza.tsx             # B: SVG pizza (öğretmen önizlemesinde de kullanılır)
+shared/yanki/
+  protocol.ts            # ORTAK, hazır: paket biçimi, doğrulama, tohumlu rastgele
+  wave.ts                # 3. kişi: ggwave gönder / dinle / .wav
+  seed/                  # Mali: buildDailyPlan, checkAnswer, diagnose, updateProgress
+  content/               # Mali: kazanımlar, Türkçe ve fen soru bankası (JSON)
+ogrenci-app/             # 3. kişi: Vite + React + Capacitor, APK
+  src/
+  android/               # Capacitor'ün ürettiği Android projesi
+src/                     # Eren: öğretmen paneli (Next.js)
+  app/ogretmen/page.tsx
+  app/api/yanki/plan/route.ts
+  lib/ai.ts
+.github/workflows/apk.yml  # APK'yı GitHub'da otomatik derler
 ```
 
-## 9. Eklenecek paketler
+Next.js tarafında ortak koda `@shared/yanki/protocol` ile erişilir (tsconfig'de tanımlı). `ogrenci-app` kendi `vite.config.ts` içinde aynı takma adı tanımlar.
 
-| Paket | Kim | Neden |
+## 8. Eklenecek paketler
+
+| Paket | Nerede | Neden |
 |---|---|---|
-| `ggwave` | A | Ses ile veri gönderme/alma (WASM). Yalnızca tarayıcıda, `await import("ggwave")` |
-| `jsqr` | A | Kameradan QR okuma |
-| `qrcode` (veya benzeri) | B | Ekranda cevap QR'ı çizmek |
+| `ggwave` | kök + `ogrenci-app` | Ses ile veri (WASM) |
+| `vite`, `react`, `@capacitor/core`, `@capacitor/cli`, `@capacitor/android` | `ogrenci-app` | APK |
+| `@capacitor-community/text-to-speech` | `ogrenci-app` | Sesli yönerge (P1) |
 
 Başka paket eklemeden önce gruba yazın.

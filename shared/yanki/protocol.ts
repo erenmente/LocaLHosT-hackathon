@@ -1,14 +1,15 @@
 /**
  * YANKI ses paketi sözleşmesi (ORTAK DOSYA).
  * Öğretmen tarafı encodePacket ile paket üretir, öğrenci tarafı decodePacket ile çözer.
- * Biçim: Y1|<oturum>|<paket>|<şablon>|<p1,p2,...>|<crc8 hex>
- * Örnek: Y1|7|1|K|8,3,5,42|6E
+ * Biçim: Y1|<kanal>|<paket>|<tür>|<p1,p2,...>|<crc8 hex>
+ * Örnek: Y1|7|1|G|1,4,12,2,10,5,5,3,8492|47
+ * Hem öğretmen paneli (Next.js) hem öğrenci APK'sı (ogrenci-app) bu dosyayı kullanır.
  * Ayrıntı: docs/02-mimari.md. Değiştirmeden önce ekibe haber verin.
  */
 
 export const PACKET_VERSION = "Y1";
 
-export type TemplateCode = "K" | "A" | "S";
+export type TemplateCode = "G" | "T";
 
 type ParamSpec = { name: string; min: number; max: number };
 
@@ -19,42 +20,40 @@ export type TemplateSpec = {
   params: ParamSpec[];
 };
 
-/** Öğrenci uygulamasında yüklü şablonlar. Yeni şablon buraya ve activities/ altına eklenir. */
+/** Öğrenci uygulamasında yüklü paket türleri. Yeni tür buraya ve shared/yanki/seed altına eklenir. */
 export const TEMPLATES: Record<TemplateCode, TemplateSpec> = {
-  K: {
-    code: "K",
-    label: "Kesir pizzası",
+  // Günlük plan: telefon bu değerlerle o günün derslerini kütüphaneden üretir
+  G: {
+    code: "G",
+    label: "Günlük plan",
     params: [
-      { name: "payda", min: 2, max: 12 },
-      { name: "pay", min: 0, max: 12 },
-      { name: "soruSayisi", min: 1, max: 10 },
-      { name: "tohum", min: 0, max: 255 },
-    ],
-  },
-  A: {
-    code: "A",
-    label: "Dört işlem alıştırması",
-    params: [
-      { name: "islem", min: 1, max: 4 }, // 1 toplama, 2 çıkarma, 3 çarpma, 4 bölme
+      { name: "kutuphane", min: 1, max: 9 }, // içerik kütüphanesi sürümü
       { name: "sinif", min: 1, max: 8 },
+      { name: "gun", min: 1, max: 366 },
       { name: "zorluk", min: 1, max: 3 },
-      { name: "soruSayisi", min: 1, max: 10 },
-      { name: "tohum", min: 0, max: 255 },
+      { name: "matSayisi", min: 0, max: 20 },
+      { name: "turkceSayisi", min: 0, max: 20 },
+      { name: "fenSayisi", min: 0, max: 20 },
+      { name: "odak", min: 0, max: 4 }, // 0 yok, 1 toplama, 2 çıkarma, 3 çarpma, 4 bölme
+      { name: "tohum", min: 0, max: 65535 },
     ],
   },
-  S: {
-    code: "S",
-    label: "Sayı doğrusu",
+  // Telafi: tek bir kazanım için ek alıştırma (P2)
+  T: {
+    code: "T",
+    label: "Telafi alıştırması",
     params: [
-      { name: "baslangic", min: -100, max: 100 },
-      { name: "bitis", min: -100, max: 100 },
-      { name: "isaretli", min: -100, max: 100 },
+      { name: "kutuphane", min: 1, max: 9 },
+      { name: "sinif", min: 1, max: 8 },
+      { name: "kazanim", min: 1, max: 255 }, // kütüphanedeki kazanım numarası
+      { name: "soruSayisi", min: 1, max: 20 },
+      { name: "tohum", min: 0, max: 65535 },
     ],
   },
 };
 
 export type Packet = {
-  session: number;
+  channel: number;
   seq: number;
   template: TemplateCode;
   params: number[];
@@ -86,23 +85,21 @@ export function validateParams(template: string, params: number[]): string | nul
     if (!Number.isInteger(v) || v < min || v > max) return `${name} ${min}–${max} arasında olmalı (gelen: ${v}).`;
   }
   // Şablona özel kurallar
-  if (template === "K" && params[1] > params[0]) return "Pay, paydadan büyük olamaz.";
-  if (template === "S" && params[0] >= params[1]) return "Başlangıç, bitişten küçük olmalı.";
-  if (template === "S" && (params[2] < params[0] || params[2] > params[1])) return "İşaretli sayı aralıkta olmalı.";
+  if (template === "G" && params[4] + params[5] + params[6] === 0) return "Plan en az bir soru içermeli.";
   return null;
 }
 
 export function encodePacket(p: Packet): string {
   const error = validateParams(p.template, p.params);
   if (error) throw new Error(error);
-  const body = [PACKET_VERSION, p.session & 0xff, p.seq & 0xff, p.template, p.params.join(",")].join("|");
+  const body = [PACKET_VERSION, p.channel & 0xff, p.seq & 0xff, p.template, p.params.join(",")].join("|");
   return `${body}|${crc8(body).toString(16).toUpperCase().padStart(2, "0")}`;
 }
 
 export function decodePacket(raw: string): DecodeResult {
   const parts = raw.trim().split("|");
   if (parts.length !== 6) return { ok: false, reason: "bicim", message: "Paket biçimi tanınmadı." };
-  const [version, session, seq, template, params, checksum] = parts;
+  const [version, channel, seq, template, params, checksum] = parts;
   if (version !== PACKET_VERSION)
     return { ok: false, reason: "surum", message: "Bu paket farklı bir sürümden. Uygulamayı güncelleyin." };
   const body = parts.slice(0, 5).join("|");
@@ -115,7 +112,7 @@ export function decodePacket(raw: string): DecodeResult {
   if (error) return { ok: false, reason: "parametre", message: error };
   return {
     ok: true,
-    packet: { session: Number(session), seq: Number(seq), template: template as TemplateCode, params: nums },
+    packet: { channel: Number(channel), seq: Number(seq), template: template as TemplateCode, params: nums },
   };
 }
 
@@ -131,13 +128,3 @@ export function seededRandom(seed: number): () => number {
   };
 }
 
-/** Cevap QR'ı: C|<oturum>|<paket veya *>|<öğrenci no>|<cevap> */
-export function encodeAnswer(session: number, seq: number | "*", student: string, answer: string): string {
-  return ["C", session, seq, student, answer].join("|");
-}
-
-export function decodeAnswer(raw: string) {
-  const [tag, session, seq, student, answer] = raw.trim().split("|");
-  if (tag !== "C" || !student || !answer) return null;
-  return { session: Number(session), seq: seq === "*" ? ("*" as const) : Number(seq), student, answer };
-}
