@@ -20,9 +20,9 @@ export function AppShell({
   const width = wide ? "max-w-7xl" : "max-w-5xl";
   return (
     <div className="flex min-h-full flex-1 flex-col">
-      <header className="sticky top-0 z-10 border-b border-line bg-white/90 backdrop-blur">
+      <header className="sticky top-0 z-10 border-b-2 border-line bg-white/90 backdrop-blur">
         <div className={`mx-auto flex h-14 ${width} items-center justify-between gap-3 px-4`}>
-          <Link href="/" className="flex items-center gap-2 text-lg font-bold tracking-tight">
+          <Link href="/" className="flex items-center gap-2 text-lg font-bold tracking-tight text-brand-deep">
             <span className="flex size-8 items-center justify-center rounded-lg bg-brand text-white" aria-hidden>
               <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
                 <path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2" />

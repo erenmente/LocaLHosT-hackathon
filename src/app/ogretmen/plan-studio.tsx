@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { encodePacket, encodePacketLong, TEMPLATES, validateParams, type Packet } from "@shared/yanki/protocol";
 import { buildDailyPlan, type Question, type Subject } from "@shared/yanki/seed";
-import { Alert, Badge, Button, Card, CardTitle, Input, Label, Select, Textarea } from "@/components/ui";
+import { Alert, Badge, Button, Input, Label, Select, Textarea } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { playPacket } from "./broadcast";
 
@@ -109,6 +109,9 @@ export function PlanStudio() {
   // Yayın
   const [publishing, setPublishing] = useState(false);
   const [published, setPublished] = useState<LogEntry | null>(null);
+  // Son yayınlanan plan: aynı plan yeniden yayınlanırsa paket aynı kalır (geç kalan telefonlar için),
+  // plan değişirse paket no bir artar. Böylece ekrandaki paket her zaman gönderilecek paketin kendisidir.
+  const [lastSent, setLastSent] = useState<{ seq: number; plan: string } | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
   const [showAdvanced, setShowAdvanced] = useState(false);
   // Paket biçimi: kısa (12 karakter, varsayılan) ya da eski uzun Y1 (34 karakter). Öğrenci uygulaması ikisini de açar.
@@ -154,10 +157,13 @@ export function PlanStudio() {
     return validateParams("G", params);
   }, [form, params]);
 
-  const packet: Packet | null = useMemo(
-    () => (error ? null : { channel: toInt(form.kanal), seq: toInt(form.seq), template: "G", params }),
-    [error, form.kanal, form.seq, params],
-  );
+  const planKey = JSON.stringify([form.kanal, params, longFormat]);
+  const packet: Packet | null = useMemo(() => {
+    if (error) return null;
+    const seq = toInt(form.seq);
+    const changed = lastSent !== null && lastSent.seq === seq && lastSent.plan !== planKey;
+    return { channel: toInt(form.kanal), seq: changed ? (seq + 1) % 256 : seq, template: "G", params };
+  }, [error, form.kanal, form.seq, params, lastSent, planKey]);
   const packetText = useMemo(
     () => (packet ? (longFormat ? encodePacketLong(packet) : encodePacket(packet)) : ""),
     [packet, longFormat],
@@ -212,8 +218,9 @@ export function PlanStudio() {
         localStorage.setItem(LS_LOG, JSON.stringify(next));
         return next;
       });
-      // Bir sonraki yayın için paket no artar (255'ten sonra 0)
-      setField("seq", String((packet.seq + 1) % 256));
+      // Gönderilen paket no kaydedilir; plan değişince bir sonraki no kullanılır (255'ten sonra 0)
+      setField("seq", String(packet.seq));
+      setLastSent({ seq: packet.seq, plan: planKey });
     } finally {
       setPublishing(false);
     }
@@ -234,6 +241,8 @@ export function PlanStudio() {
   const activeTab = counts[tab] > 0 ? tab : (SUBJECTS.find(({ key }) => counts[key] > 0)?.key ?? tab);
   const zorlukLabel = ZORLUK.find((z) => String(z.value) === form.zorluk)?.label;
   const odakLabel = ODAK.find((o) => String(o.value) === form.odak)?.label;
+  // Ekrandaki paket az önce yayınlanan paketle aynı mı?
+  const isSent = !!published && published.packet === packetText;
 
   const numberField = (key: FormKey, label: string, min: number, max: number) => (
     <div>
@@ -247,20 +256,20 @@ export function PlanStudio() {
         value={form[key]}
         onChange={(e) => setField(key, e.target.value)}
         aria-invalid={!inRange(form[key], min, max)}
-        className={cn("tabular-nums", !inRange(form[key], min, max) && "border-red-400 bg-red-50")}
+        className={cn(FIELD, "tabular-nums", !inRange(form[key], min, max) && "border-red-500 bg-red-50")}
       />
     </div>
   );
 
-  /** Ders başına soru sayısı: büyük −/+ düğmeli sayaç (projeksiyonda da kolay okunur). */
-  const countField = (key: "mat" | "turkce" | "fen", label: string, dot: string) => {
+  /** Ders başına soru sayısı: dersin renginde, büyük −/+ düğmeli sayaç. */
+  const countField = (key: Subject, label: string) => {
+    const tone = SUBJECT_TONE[key];
     const n = toInt(form[key]);
     const valid = inRange(form[key], 0, 20);
     const step = (d: number) => setField(key, String(Math.min(20, Math.max(0, (Number.isFinite(n) ? n : 0) + d))));
     return (
-      <div className={cn("rounded-2xl border bg-white p-3", valid ? "border-line" : "border-red-400 bg-red-50")}>
-        <label htmlFor={`f-${key}`} className="mb-2 flex items-center gap-2 text-sm font-medium">
-          <span className={cn("size-2.5 rounded-full", dot)} aria-hidden />
+      <div className={cn("rounded-2xl border-2 p-3", valid ? tone.box : "border-red-500 bg-red-50")}>
+        <label htmlFor={`f-${key}`} className={cn("mb-2 block text-sm font-semibold", tone.text)}>
           {label}
         </label>
         <div className="flex items-center gap-2">
@@ -276,7 +285,7 @@ export function PlanStudio() {
             value={form[key]}
             onChange={(e) => setField(key, e.target.value)}
             aria-invalid={!valid}
-            className="h-11 w-full min-w-0 [appearance:textfield] rounded-xl bg-transparent text-center [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none text-2xl font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-brand/30"
+            className="h-12 w-full min-w-0 [appearance:textfield] rounded-xl bg-transparent text-center text-3xl font-bold tabular-nums focus:outline-3 focus:outline-sun [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
           />
           <StepButton onClick={() => step(1)} disabled={valid && n >= 20} label={`${label} sorusunu artır`}>
             +
@@ -290,45 +299,39 @@ export function PlanStudio() {
     <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
       <div className="space-y-6">
         {/* 1. Yapay zekâya sor */}
-        <Card className="p-6">
-          <StepTitle n={1} hint="İsteğe bağlı">
+        <Panel>
+          <StepTitle n={1} hint="isteğe bağlı">
             Yapay zekâya sor
           </StepTitle>
           <p className="mb-4 text-subtle">
-            Bugünkü ihtiyacı bir cümleyle yazın. Bu bilgisayardaki yerel model yalnızca planın sayılarını önerir;
-            soruları yazmaz.
+            Sınıfın bugünkü durumunu bir cümleyle yazın. Bu bilgisayardaki model planın sayılarını önerir, soruları
+            yazmaz.
           </p>
           <Textarea
             value={askText}
             onChange={(e) => setAskText(e.target.value)}
             placeholder="ör. Çocuklar çıkarmada zorlanıyor, bugün kolay olsun, Türkçe de az olsun."
-            className="text-base"
+            className={cn(FIELD, "min-h-24 text-base")}
             onKeyDown={(e) => {
               if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) askAi();
             }}
           />
-          <div className="mt-3 flex flex-wrap items-center gap-3">
-            <Button onClick={askAi} loading={asking} disabled={!askText.trim()}>
-              {asking ? "Yerel model düşünüyor…" : "Planı öner"}
+          <div className="mt-4 flex flex-wrap items-center gap-3">
+            <Button onClick={askAi} loading={asking} disabled={!askText.trim()} className={PRIMARY}>
+              {asking ? "Model düşünüyor…" : "Plan öner"}
             </Button>
-            {!asking && !aiResult && <span className="text-sm text-subtle">Ctrl + Enter ile de gönderebilirsiniz</span>}
-            {aiResult && (
-              <Badge tone={aiResult.source === "ai" ? "brand" : "neutral"}>
-                {aiResult.source === "ai" ? "Yapay zekâ önerisi" : "Kural tabanlı tahmin"}
-              </Badge>
-            )}
+            {!asking && !aiResult && <span className="text-sm text-subtle">ya da Ctrl + Enter</span>}
+            {asking && <span className="text-sm text-subtle">İnternet kullanılmıyor, birkaç saniye sürebilir.</span>}
           </div>
-          {asking && (
-            <p className="mt-3 text-sm text-subtle">
-              İnternet kullanılmıyor; model bu bilgisayarda çalışıyor. Birkaç saniye sürebilir.
-            </p>
-          )}
           {aiResult && (
             <div className="mt-4 space-y-2">
-              <Alert tone="success" className="text-base">
-                <span className="font-semibold">Öneri:</span> {aiResult.aciklama}
-                <span className="mt-1 block text-sm opacity-80">Form dolduruldu, dilediğiniz gibi değiştirebilirsiniz.</span>
-              </Alert>
+              <div className="rounded-2xl border-2 border-brand/30 bg-brand-soft/60 px-4 py-3">
+                <p className="text-sm font-semibold text-brand-deep">
+                  {aiResult.source === "ai" ? "Modelin önerisi" : "Kurala göre tahmin (model yanıt vermedi)"}
+                </p>
+                <p className="mt-1 text-base">{aiResult.aciklama}</p>
+                <p className="mt-1 text-sm text-subtle">Sayılar aşağıdaki forma yazıldı, değiştirebilirsiniz.</p>
+              </div>
               {aiResult.warning && <Alert tone="warning">{aiResult.warning}</Alert>}
             </div>
           )}
@@ -337,23 +340,23 @@ export function PlanStudio() {
               {aiError}
             </Alert>
           )}
-        </Card>
+        </Panel>
 
         {/* 2. Plan formu */}
-        <Card className="p-6">
+        <Panel>
           <StepTitle n={2}>Planı kontrol et</StepTitle>
-          <p className="mb-4 text-subtle">Yapay zekâ önerisini düzeltebilir ya da planı baştan elle kurabilirsiniz.</p>
+          <p className="mb-4 text-subtle">Önerideki sayıları düzeltin ya da planı baştan kendiniz kurun.</p>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            {countField("mat", "Matematik", "bg-blue-700")}
-            {countField("turkce", "Türkçe", "bg-rose-700")}
-            {countField("fen", "Fen Bilimleri", "bg-green-700")}
+            {SUBJECTS.map(({ key, label }) => (
+              <div key={key}>{countField(key, label)}</div>
+            ))}
           </div>
 
           <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
             <div>
               <Label htmlFor="f-sinif">Sınıf</Label>
-              <Select id="f-sinif" value={form.sinif} onChange={(e) => setField("sinif", e.target.value)}>
+              <Select id="f-sinif" value={form.sinif} onChange={(e) => setField("sinif", e.target.value)} className={FIELD}>
                 {Array.from({ length: 8 }, (_, i) => i + 1).map((n) => (
                   <option key={n} value={n}>
                     {n}. sınıf{n !== 4 ? " (içerik yok)" : ""}
@@ -363,7 +366,7 @@ export function PlanStudio() {
             </div>
             <div>
               <Label htmlFor="f-zorluk">Zorluk</Label>
-              <Select id="f-zorluk" value={form.zorluk} onChange={(e) => setField("zorluk", e.target.value)}>
+              <Select id="f-zorluk" value={form.zorluk} onChange={(e) => setField("zorluk", e.target.value)} className={FIELD}>
                 {ZORLUK.map((z) => (
                   <option key={z.value} value={z.value}>
                     {z.label}
@@ -373,7 +376,7 @@ export function PlanStudio() {
             </div>
             <div className="col-span-2 sm:col-span-1">
               <Label htmlFor="f-odak">Matematikte odak</Label>
-              <Select id="f-odak" value={form.odak} onChange={(e) => setField("odak", e.target.value)}>
+              <Select id="f-odak" value={form.odak} onChange={(e) => setField("odak", e.target.value)} className={FIELD}>
                 {ODAK.map((o) => (
                   <option key={o.value} value={o.value}>
                     {o.label}
@@ -383,9 +386,17 @@ export function PlanStudio() {
             </div>
           </div>
 
-          <div className="mt-5 border-t border-line pt-4">
-            <p className="mb-3 text-sm font-semibold text-subtle">Yayın ayarları</p>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          <details className="group mt-5 rounded-2xl bg-muted px-4 py-3" open={showAdvanced} onToggle={(e) => setShowAdvanced(e.currentTarget.open)}>
+            <summary className="cursor-pointer list-none font-semibold text-brand-deep focus-visible:outline-3 focus-visible:outline-sun">
+              <span className="inline-block transition group-open:rotate-90" aria-hidden>
+                ▸
+              </span>{" "}
+              Yayın ayarları
+              <span className="ml-2 font-normal text-subtle">
+                kanal {form.kanal}, gün {form.gun}
+              </span>
+            </summary>
+            <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
               {numberField("kanal", "Kanal (sınıf no)", 0, 255)}
               {numberField("gun", "Gün no", 1, 366)}
               <div className="col-span-2 sm:col-span-1">
@@ -399,60 +410,50 @@ export function PlanStudio() {
                     value={form.tohum}
                     onChange={(e) => setField("tohum", e.target.value)}
                     aria-invalid={!inRange(form.tohum, 0, 65535)}
-                    className={cn("min-w-0 tabular-nums", !inRange(form.tohum, 0, 65535) && "border-red-400 bg-red-50")}
+                    className={cn(FIELD, "min-w-0 tabular-nums", !inRange(form.tohum, 0, 65535) && "border-red-500 bg-red-50")}
                   />
                   <Button
                     variant="secondary"
                     onClick={() => setField("tohum", String(randomSeed()))}
-                    title="Yeni tohum: aynı ayarlarla farklı sorular"
-                    aria-label="Tohumu yenile"
-                    className="shrink-0 px-3 text-lg"
+                    title="Aynı ayarlarla farklı sorular"
+                    aria-label="Yeni tohum"
+                    className={cn(SECONDARY, "shrink-0 px-3 text-lg")}
                   >
                     ↻
                   </Button>
                 </div>
               </div>
+              {numberField("seq", "Paket no", 0, 255)}
+              {numberField("kutuphane", "Kütüphane sürümü", 1, 9)}
+              <label className="col-span-2 flex cursor-pointer items-center gap-2 self-end pb-3 text-sm sm:col-span-1">
+                <input
+                  type="checkbox"
+                  checked={longFormat}
+                  onChange={(e) => setLongFormat(e.target.checked)}
+                  className="size-4 accent-brand"
+                />
+                Eski uzun paket biçimi
+              </label>
             </div>
-            <p className="mt-2 text-xs text-subtle">Aynı tohum ve ayarlar, her telefonda aynı soruları üretir.</p>
-
-            <button
-              type="button"
-              onClick={() => setShowAdvanced((s) => !s)}
-              aria-expanded={showAdvanced}
-              className="mt-3 text-sm font-medium text-subtle underline-offset-2 hover:text-foreground hover:underline"
-            >
-              {showAdvanced ? "▾ Gelişmiş ayarları gizle" : "▸ Gelişmiş ayarlar"}
-            </button>
-            {showAdvanced && (
-              <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
-                {numberField("seq", "Paket no", 0, 255)}
-                {numberField("kutuphane", "Kütüphane sürümü", 1, 9)}
-                <label className="col-span-2 flex cursor-pointer items-center gap-2 self-end pb-3 text-sm sm:col-span-1">
-                  <input
-                    type="checkbox"
-                    checked={longFormat}
-                    onChange={(e) => setLongFormat(e.target.checked)}
-                    className="size-4 accent-brand"
-                  />
-                  Eski uzun paket biçimi
-                </label>
-              </div>
-            )}
-          </div>
+            <p className="mt-2 text-sm text-subtle">
+              Aynı tohum ve ayarlar her telefonda aynı soruları üretir. Kanal, öğrenci uygulamasındaki kanal ile aynı
+              olmalı.
+            </p>
+          </details>
 
           {error && ready && (
             <Alert tone="danger" className="mt-4 text-base">
-              <span className="font-semibold">Plan geçersiz:</span> {error}
+              {error}
             </Alert>
           )}
-        </Card>
+        </Panel>
 
-        <Card className="p-6">
-          <CardTitle>Son yayınlar</CardTitle>
+        <Panel>
+          <h2 className="mb-2 text-lg font-bold text-brand-deep">Son yayınlar</h2>
           {log.length === 0 ? (
-            <p className="text-subtle">Henüz yayın yapılmadı. Yayınlanan paketler burada saklanır.</p>
+            <p className="text-subtle">Henüz yayın yok. Yayınladığınız paketler burada listelenir.</p>
           ) : (
-            <ul className="divide-y divide-line">
+            <ul className="divide-y-2 divide-muted">
               {log.map((entry) => (
                 <li key={entry.time} className="flex items-center gap-3 py-2.5">
                   <span className="w-12 shrink-0 text-sm text-subtle tabular-nums">
@@ -460,103 +461,98 @@ export function PlanStudio() {
                   </span>
                   <span className="min-w-0 flex-1 truncate font-mono">{entry.packet}</span>
                   <Badge tone={entry.mode === "ggwave" ? "success" : "warning"}>
-                    {entry.mode === "ggwave" ? "Ses ile" : "Elle"}
+                    {entry.mode === "ggwave" ? "Sesle" : "Elle"}
                   </Badge>
                   <Button variant="ghost" size="sm" onClick={() => copy(entry.packet)}>
-                    {copied === entry.packet ? "✓ Kopyalandı" : "Kopyala"}
+                    {copied === entry.packet ? "Kopyalandı" : "Kopyala"}
                   </Button>
                 </li>
               ))}
             </ul>
           )}
-        </Card>
+        </Panel>
       </div>
 
       <div className="space-y-6 lg:sticky lg:top-20">
-        {/* 3. Önizle ve yayınla */}
-        <Card className="border-2 border-brand/50 p-6 shadow-md">
-          <StepTitle n={3}>Yayınla</StepTitle>
+        {/* 3. Yayınla: sayfanın odağı */}
+        <section className="overflow-hidden rounded-[20px] bg-brand-deep p-6 text-white">
+          <h2 className="mb-4 flex items-center gap-3 text-xl font-bold">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-sun text-base font-bold text-brand-deep">
+              3
+            </span>
+            Sesle yayınla
+          </h2>
 
-          {packet && (
-            <div className="mb-4 flex flex-wrap gap-2">
-              <SummaryChip>{questions.length} soru</SummaryChip>
-              <SummaryChip>{form.sinif}. sınıf</SummaryChip>
-              {zorlukLabel && <SummaryChip>{zorlukLabel}</SummaryChip>}
-              {form.odak !== "0" && odakLabel && <SummaryChip>Odak: {odakLabel}</SummaryChip>}
-              <SummaryChip>Kanal {packet.channel}</SummaryChip>
-            </div>
+          <div className="mb-4 flex items-center gap-5">
+            <Speaker live={publishing} />
+            <p className="min-w-0 flex-1 text-lg text-white/85">
+              {packet
+                ? `${questions.length} soru, ${zorlukLabel?.toLocaleLowerCase("tr-TR")}${
+                    form.odak !== "0" && odakLabel ? `, odak ${odakLabel.toLocaleLowerCase("tr-TR")}` : ""
+                  }. Kanal ${packet.channel}, paket no ${packet.seq}.`
+                : "Plan hazır olunca paket burada görünür."}
+            </p>
+          </div>
+          {!ready ? (
+            <p className="text-xl text-white/70">Hazırlanıyor…</p>
+          ) : packetText ? (
+            <PacketChars text={packetText} />
+          ) : (
+            <p className="text-xl font-semibold text-sun">Plan geçersiz. Soldaki kırmızı alanı düzeltin.</p>
           )}
 
-          <div className="rounded-2xl bg-foreground p-5 text-white">
-            <div className="mb-3 flex items-center justify-between text-sm text-white/60">
-              <span>Ses paketi</span>
-              {packetText && (
-                <span className="tabular-nums">
-                  {new TextEncoder().encode(packetText).length} bayt · Paket no {packet?.seq}
-                </span>
+          <div className="mt-6 flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={publish}
+              disabled={!packet || !ready || publishing}
+              className={cn(
+                "press flex h-14 flex-1 items-center justify-center gap-2 rounded-2xl bg-sun px-6 text-lg font-bold text-brand-deep [--press-color:#a87a06] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-white sm:flex-none",
+                !publishing && "disabled:bg-white/15 disabled:text-white/50 disabled:shadow-none",
               )}
-            </div>
-            {!ready ? (
-              <p className="text-xl text-white/60">Hazırlanıyor…</p>
-            ) : packetText ? (
-              <PacketChars text={packetText} />
-            ) : (
-              <p className="text-xl text-amber-300">Plan geçersiz. Soldaki formu düzeltin.</p>
-            )}
-            {publishing && <SoundWave />}
+            >
+              {publishing ? "Çalınıyor…" : isSent ? "Tekrar yayınla" : "Sesle yayınla"}
+            </button>
+            <button
+              type="button"
+              onClick={() => copy(packetText)}
+              disabled={!packetText || publishing}
+              className="h-14 rounded-2xl border-2 border-white/40 px-5 font-semibold text-white transition hover:bg-white/10 focus-visible:outline-3 focus-visible:outline-sun disabled:opacity-50"
+            >
+              {copied === packetText && packetText ? "Kopyalandı" : "Kopyala"}
+            </button>
           </div>
 
-          <div className="mt-4 flex flex-wrap items-center gap-3">
-            <Button size="lg" onClick={publish} loading={publishing} disabled={!packet || !ready} className="flex-1 sm:flex-none">
-              {publishing ? "Ses çalınıyor…" : "🔊 Sesle yayınla"}
-            </Button>
-            <Button variant="secondary" size="lg" onClick={() => copy(packetText)} disabled={!packetText || publishing}>
-              {copied === packetText && packetText ? "✓ Kopyalandı" : "Kopyala"}
-            </Button>
-          </div>
-          <p className="mt-2 text-sm text-subtle">
+          <p className="mt-4 min-h-12 text-base text-white/85" role="status">
             {publishing
-              ? "Paket 3 kez çalınacak. Telefonlar hoparlörü duyabilecek yakınlıkta olsun."
-              : "Paket hoparlörden 3 kez çalınır; kayıt veya radyo ile de iletilebilir."}
+              ? "Paket hoparlörden 3 kez çalınıyor. Telefonlar hoparlörü duyacak kadar yakın olsun."
+              : isSent && published.mode === "ggwave"
+                ? "Yayınlandı. Dinleyen telefonlar planı açmış olmalı. Geç kalanlar için tekrar yayınlayabilirsiniz."
+                : packet && published && !isSent && published.mode === "ggwave"
+                  ? "Plan değişti. Yeni paket henüz yayınlanmadı."
+                  : "Paket hoparlörden 3 kez çalınır. Kayıt alıp radyodan da yayınlayabilirsiniz."}
           </p>
 
-          {published && !publishing && (
-            <div className="mt-4">
-              {published.mode === "ggwave" ? (
-                <Alert tone="success" className="text-base">
-                  <span className="font-semibold">✓ Yayın tamamlandı.</span> Paket{" "}
-                  <span className="font-mono">{published.packet}</span> 3 kez çalındı. Dinleyen telefonlar planı açmış
-                  olmalı.
-                </Alert>
-              ) : (
-                <div className="rounded-2xl border-2 border-amber-300 bg-amber-50 p-4">
-                  <p className="font-medium text-amber-900">
-                    Ses çalınamadı. Paketi öğrenci uygulamasında “Paketi elle gir” kutusuna yazın:
-                  </p>
-                  <p className="my-3 font-mono text-3xl font-bold break-all text-foreground sm:text-4xl">
-                    {published.packet}
-                  </p>
-                  <Button variant="secondary" size="sm" onClick={() => copy(published.packet)}>
-                    {copied === published.packet ? "✓ Kopyalandı" : "Paketi kopyala"}
-                  </Button>
-                </div>
-              )}
+          {isSent && published.mode === "yok" && (
+            <div className="mt-2 rounded-2xl bg-white p-4 text-foreground">
+              <p className="font-semibold text-amber-800">
+                Ses çalınamadı. Öğrenci uygulamasında “Paketi elle gir” bölümüne bu paketi yazdırın:
+              </p>
+              <p className="my-3 font-mono text-3xl font-bold break-all sm:text-4xl">{published.packet}</p>
             </div>
           )}
-        </Card>
+        </section>
 
-        <Card className="p-6">
-          <CardTitle className="mb-1">Öğrencinin göreceği sorular</CardTitle>
-          <p className="mb-4 text-sm text-subtle">
-            Telefon aynı soruları kendisi üretir. Yeşil seçenek doğru cevaptır.
-          </p>
+        <Panel>
+          <h2 className="mb-1 text-lg font-bold text-brand-deep">Öğrencinin göreceği sorular</h2>
+          <p className="mb-4 text-sm text-subtle">Telefon aynı soruları kendisi üretir. İşaretli seçenek doğru cevaptır.</p>
           {questions.length === 0 ? (
-            <p className="rounded-xl border border-dashed border-line p-6 text-center text-subtle">
-              Geçerli bir plan girildiğinde sorular burada görünür.
+            <p className="rounded-2xl border-2 border-dashed border-line p-6 text-center text-subtle">
+              Plan geçerli olunca sorular burada görünür.
             </p>
           ) : (
             <>
-              <div role="tablist" className="mb-3 flex gap-1 rounded-xl bg-muted p-1">
+              <div role="tablist" className="mb-3 grid grid-cols-3 gap-2">
                 {SUBJECTS.map(({ key, label }) => (
                   <button
                     key={key}
@@ -566,13 +562,13 @@ export function PlanStudio() {
                     disabled={counts[key] === 0}
                     onClick={() => setTab(key)}
                     className={cn(
-                      "flex flex-1 items-center justify-center gap-2 rounded-lg px-2 py-2 text-sm font-medium transition",
-                      activeTab === key ? "bg-white shadow-sm" : "text-subtle hover:text-foreground",
-                      "disabled:cursor-not-allowed disabled:opacity-40",
+                      "flex items-center justify-center gap-2 rounded-xl border-2 px-2 py-2 text-sm font-semibold transition",
+                      "focus-visible:outline-3 focus-visible:outline-sun disabled:cursor-not-allowed disabled:opacity-40",
+                      activeTab === key ? SUBJECT_TONE[key].tabOn : "border-line bg-white text-subtle hover:text-foreground",
                     )}
                   >
                     {label}
-                    <span className="rounded-full bg-muted px-2 text-xs tabular-nums">{counts[key]}</span>
+                    <span className="tabular-nums opacity-80">{counts[key]}</span>
                   </button>
                 ))}
               </div>
@@ -585,20 +581,39 @@ export function PlanStudio() {
               </ol>
             </>
           )}
-        </Card>
+        </Panel>
       </div>
     </div>
   );
 }
 
+// Panel genelinde APK ile aynı yüzeyler: 2 px çerçeve, gölgesiz kart, "tuş" düğmeler
+const FIELD = "border-2 rounded-xl focus:ring-0 focus:outline-3 focus:outline-sun";
+const PRIMARY = "press rounded-2xl font-bold";
+const SECONDARY = "press rounded-2xl border-2 border-line [--press-color:var(--color-line)]";
+
+const SUBJECT_TONE: Record<Subject, { box: string; text: string; tabOn: string }> = {
+  mat: { box: "border-mat/30 bg-mat-soft", text: "text-mat", tabOn: "border-mat bg-mat-soft text-mat" },
+  turkce: {
+    box: "border-turkce/30 bg-turkce-soft",
+    text: "text-turkce",
+    tabOn: "border-turkce bg-turkce-soft text-turkce",
+  },
+  fen: { box: "border-fen/30 bg-fen-soft", text: "text-fen", tabOn: "border-fen bg-fen-soft text-fen" },
+};
+
+function Panel({ children }: { children: React.ReactNode }) {
+  return <section className="rounded-[20px] border-2 border-line bg-white p-6">{children}</section>;
+}
+
 function StepTitle({ n, hint, children }: { n: number; hint?: string; children: React.ReactNode }) {
   return (
-    <h2 className="mb-2 flex items-center gap-3 text-xl font-bold">
+    <h2 className="mb-2 flex items-center gap-3 text-xl font-bold text-brand-deep">
       <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand text-base font-bold text-white">
         {n}
       </span>
       {children}
-      {hint && <span className="text-sm font-normal text-subtle">({hint})</span>}
+      {hint && <span className="hidden text-sm font-normal text-subtle sm:inline">{hint}</span>}
     </h2>
   );
 }
@@ -620,15 +635,28 @@ function StepButton({
       onClick={onClick}
       disabled={disabled}
       aria-label={label}
-      className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-line bg-muted text-xl font-bold transition hover:bg-line disabled:opacity-40"
+      className="press flex size-12 shrink-0 items-center justify-center rounded-xl border-2 border-line bg-white text-2xl font-bold [--press-color:var(--color-line)] focus-visible:outline-3 focus-visible:outline-sun disabled:opacity-40"
     >
       {children}
     </button>
   );
 }
 
-function SummaryChip({ children }: { children: React.ReactNode }) {
-  return <span className="rounded-full bg-brand/10 px-3 py-1 text-sm font-medium text-brand-dark">{children}</span>;
+/** Hoparlör: yayın sırasında öğrencinin dinleme ekranındaki gibi yankı halkaları yayılır. */
+function Speaker({ live }: { live: boolean }) {
+  return (
+    <div className={cn("relative grid size-20 shrink-0 place-items-center text-sun", live && "echo-live")} aria-hidden>
+      <span className="echo-ring" />
+      <span className="echo-ring" />
+      <span className="echo-ring" />
+      <span className="relative grid size-20 place-items-center rounded-full bg-sun text-brand-deep">
+        <svg viewBox="0 0 24 24" className="size-9" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor" />
+          <path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" />
+        </svg>
+      </span>
+    </div>
+  );
 }
 
 /** Paketi karakter kutularına böler: projeksiyonda ve elle yazarken okunur. */
@@ -636,14 +664,14 @@ function PacketChars({ text }: { text: string }) {
   if (text.length > 16) return <p className="font-mono text-xl break-all sm:text-2xl">{text}</p>;
   return (
     <div
-      className="grid gap-1 sm:gap-1.5"
+      className="grid gap-1.5"
       style={{ gridTemplateColumns: `repeat(${text.length}, minmax(0, 1fr))` }}
       aria-label={`Paket: ${text}`}
     >
       {Array.from(text).map((c, i) => (
         <span
           key={i}
-          className="flex h-12 items-center justify-center rounded-lg bg-white/10 font-mono text-2xl font-semibold sm:h-14 sm:text-3xl"
+          className="flex h-12 items-center justify-center rounded-lg bg-white/12 font-mono text-2xl font-semibold sm:h-16 sm:text-3xl"
         >
           {c}
         </span>
@@ -652,36 +680,21 @@ function PacketChars({ text }: { text: string }) {
   );
 }
 
-/** Yayın sırasında oynayan ses dalgası çubukları. */
-function SoundWave() {
-  return (
-    <div className="mt-4 flex h-8 items-end gap-1" aria-hidden>
-      {Array.from({ length: 24 }, (_, i) => (
-        <span
-          key={i}
-          className="yanki-wave w-1.5 flex-1 rounded-full bg-brand"
-          style={{ animationDelay: `${(i % 8) * 0.09}s` }}
-        />
-      ))}
-    </div>
-  );
-}
-
 function QuestionItem({ q, n }: { q: Question; n: number }) {
   return (
-    <li className="rounded-xl bg-muted px-3 py-2.5">
+    <li className="rounded-2xl bg-muted px-4 py-3">
       <div className="flex gap-2">
         <span className="shrink-0 font-semibold text-subtle tabular-nums">{n}.</span>
         <div className="min-w-0 flex-1">
           <p className="whitespace-pre-line">{q.text}</p>
           {q.choices && q.choices.length > 0 ? (
-            <div className="mt-1.5 flex flex-wrap gap-1.5">
+            <div className="mt-2 flex flex-wrap gap-1.5">
               {q.choices.map((c) => (
                 <span
                   key={c}
                   className={cn(
-                    "rounded-lg border px-2 py-0.5 text-sm",
-                    c === q.answer ? "border-green-500 bg-green-100 font-semibold text-green-800" : "border-line bg-white",
+                    "rounded-lg border-2 px-2 py-0.5 text-sm",
+                    c === q.answer ? "border-fen bg-fen-soft font-semibold text-fen" : "border-line bg-white",
                   )}
                 >
                   {c === q.answer && "✓ "}
@@ -690,7 +703,7 @@ function QuestionItem({ q, n }: { q: Question; n: number }) {
               ))}
             </div>
           ) : (
-            <p className="mt-1 text-sm text-green-800">
+            <p className="mt-1 text-sm text-fen">
               Cevap: <span className="font-semibold">{q.answer}</span>
             </p>
           )}
