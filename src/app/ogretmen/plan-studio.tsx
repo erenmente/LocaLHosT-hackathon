@@ -1,0 +1,507 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { encodePacket, TEMPLATES, validateParams, type Packet } from "@shared/yanki/protocol";
+import { buildDailyPlan, type Question, type Subject } from "@shared/yanki/seed";
+import { Alert, Badge, Button, Card, CardTitle, Input, Label, Select, Textarea } from "@/components/ui";
+import { cn } from "@/lib/cn";
+import { playPacket } from "./broadcast";
+
+/** Formdaki alanlar. Değerler metin olarak tutulur, böylece kutu geçici olarak boş kalabilir. */
+type FormKey = "kanal" | "seq" | "kutuphane" | "sinif" | "gun" | "zorluk" | "mat" | "turkce" | "fen" | "odak" | "tohum";
+type Form = Record<FormKey, string>;
+
+/** TEMPLATES.G parametre adı → form alanı. Sıra protocol.ts'ten gelir. */
+const PARAM_TO_FIELD: Record<string, FormKey> = {
+  kutuphane: "kutuphane",
+  sinif: "sinif",
+  gun: "gun",
+  zorluk: "zorluk",
+  matSayisi: "mat",
+  turkceSayisi: "turkce",
+  fenSayisi: "fen",
+  odak: "odak",
+  tohum: "tohum",
+};
+
+const ZORLUK = [
+  { value: 1, label: "Kolay" },
+  { value: 2, label: "Orta" },
+  { value: 3, label: "Zor" },
+];
+const ODAK = [
+  { value: 0, label: "Yok (karışık)" },
+  { value: 1, label: "Toplama" },
+  { value: 2, label: "Çıkarma" },
+  { value: 3, label: "Çarpma" },
+  { value: 4, label: "Bölme" },
+];
+const SUBJECTS: { key: Subject; label: string }[] = [
+  { key: "mat", label: "Matematik" },
+  { key: "turkce", label: "Türkçe" },
+  { key: "fen", label: "Fen Bilimleri" },
+];
+
+const LS_CHANNEL = "yanki.kanal";
+const LS_SEQ = "yanki.paketNo";
+const LS_LOG = "yanki.sonYayinlar";
+
+type LogEntry = { time: string; packet: string; mode: "ggwave" | "yok" };
+
+type AiResponse =
+  | {
+      ok: true;
+      source: "ai" | "kural";
+      params: { sinif: number; zorluk: number; mat: number; turkce: number; fen: number; odak: number };
+      aciklama: string;
+      warning?: string;
+    }
+  | { ok: false; error: string };
+
+function dayOfYear(date = new Date()) {
+  const start = new Date(date.getFullYear(), 0, 0);
+  return Math.floor((date.getTime() - start.getTime()) / 86_400_000);
+}
+
+const randomSeed = () => Math.floor(Math.random() * 65536);
+
+const DEFAULT_FORM: Form = {
+  kanal: "7",
+  seq: "1",
+  kutuphane: "1",
+  sinif: "4",
+  gun: "1",
+  zorluk: "2",
+  mat: "8",
+  turkce: "3",
+  fen: "3",
+  odak: "0",
+  tohum: "0",
+};
+
+const toInt = (v: string) => (v.trim() === "" ? NaN : Number(v));
+
+function inRange(v: string, min: number, max: number) {
+  const n = toInt(v);
+  return Number.isInteger(n) && n >= min && n <= max;
+}
+
+async function copyText(text: string) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function PlanStudio() {
+  const [form, setForm] = useState<Form>(DEFAULT_FORM);
+  const [ready, setReady] = useState(false);
+  const [log, setLog] = useState<LogEntry[]>([]);
+
+  // Yapay zekâ kutusu
+  const [askText, setAskText] = useState("");
+  const [asking, setAsking] = useState(false);
+  const [aiResult, setAiResult] = useState<Extract<AiResponse, { ok: true }> | null>(null);
+  const [aiError, setAiError] = useState<string | null>(null);
+
+  // Yayın
+  const [publishing, setPublishing] = useState(false);
+  const [published, setPublished] = useState<LogEntry | null>(null);
+  const [copied, setCopied] = useState<string | null>(null);
+  const [showAdvanced, setShowAdvanced] = useState(false);
+
+  // Tarayıcıya özgü değerler (bugünün günü, rastgele tohum, kayıtlı kanal/paket no) yalnızca istemcide
+  useEffect(() => {
+    let savedLog: LogEntry[] = [];
+    try {
+      savedLog = JSON.parse(localStorage.getItem(LS_LOG) ?? "[]");
+    } catch {
+      savedLog = [];
+    }
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage yalnızca ilk yüklemede okunur
+    setForm((f) => ({
+      ...f,
+      kanal: localStorage.getItem(LS_CHANNEL) ?? f.kanal,
+      seq: localStorage.getItem(LS_SEQ) ?? f.seq,
+      gun: String(dayOfYear()),
+      tohum: String(randomSeed()),
+    }));
+    setLog(Array.isArray(savedLog) ? savedLog : []);
+    setReady(true);
+  }, []);
+
+  function setField(key: FormKey, value: string) {
+    setForm((f) => ({ ...f, [key]: value }));
+    if (key === "kanal") localStorage.setItem(LS_CHANNEL, value);
+    if (key === "seq") localStorage.setItem(LS_SEQ, value);
+  }
+
+  // Paket parametreleri, protocol.ts'teki sırayla
+  const params = useMemo(() => TEMPLATES.G.params.map((p) => toInt(form[PARAM_TO_FIELD[p.name]])), [form]);
+
+  const error = useMemo(() => {
+    if (!inRange(form.kanal, 0, 255)) return "Kanal 0–255 arasında olmalı.";
+    if (!inRange(form.seq, 0, 255)) return "Paket no 0–255 arasında olmalı.";
+    return validateParams("G", params);
+  }, [form.kanal, form.seq, params]);
+
+  const packet: Packet | null = useMemo(
+    () => (error ? null : { channel: toInt(form.kanal), seq: toInt(form.seq), template: "G", params }),
+    [error, form.kanal, form.seq, params],
+  );
+  const packetText = useMemo(() => (packet ? encodePacket(packet) : ""), [packet]);
+  const questions = useMemo(() => (packet ? buildDailyPlan(packet, {}) : []), [packet]);
+
+  async function askAi() {
+    if (!askText.trim()) return;
+    setAsking(true);
+    setAiError(null);
+    setAiResult(null);
+    try {
+      const res = await fetch("/api/yanki/plan", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: askText }),
+      });
+      const data = (await res.json().catch(() => null)) as AiResponse | null;
+      if (!data) throw new Error(`Sunucu yanıtı okunamadı (${res.status}).`);
+      if (!data.ok) throw new Error(data.error);
+      const p = data.params;
+      setForm((f) => ({
+        ...f,
+        sinif: String(p.sinif),
+        zorluk: String(p.zorluk),
+        mat: String(p.mat),
+        turkce: String(p.turkce),
+        fen: String(p.fen),
+        odak: String(p.odak),
+      }));
+      setAiResult(data);
+    } catch (e) {
+      setAiError(
+        e instanceof TypeError
+          ? "Sunucuya ulaşılamadı. Formu elle doldurabilirsiniz."
+          : `${e instanceof Error ? e.message : "Bilinmeyen hata"}. Formu elle doldurabilirsiniz.`,
+      );
+    } finally {
+      setAsking(false);
+    }
+  }
+
+  async function publish() {
+    if (!packet || !packetText) return;
+    setPublishing(true);
+    try {
+      const mode = await playPacket(packetText, 3);
+      const entry: LogEntry = { time: new Date().toISOString(), packet: packetText, mode };
+      setPublished(entry);
+      setLog((old) => {
+        const next = [entry, ...old].slice(0, 10);
+        localStorage.setItem(LS_LOG, JSON.stringify(next));
+        return next;
+      });
+      // Bir sonraki yayın için paket no artar (255'ten sonra 0)
+      setField("seq", String((packet.seq + 1) % 256));
+    } finally {
+      setPublishing(false);
+    }
+  }
+
+  async function copy(text: string) {
+    if (await copyText(text)) {
+      setCopied(text);
+      setTimeout(() => setCopied((c) => (c === text ? null : c)), 1500);
+    }
+  }
+
+  const numberField = (key: FormKey, label: string, min: number, max: number) => (
+    <div>
+      <Label htmlFor={`f-${key}`}>{label}</Label>
+      <Input
+        id={`f-${key}`}
+        type="number"
+        inputMode="numeric"
+        min={min}
+        max={max}
+        value={form[key]}
+        onChange={(e) => setField(key, e.target.value)}
+        className={cn(!inRange(form[key], min, max) && "border-red-400")}
+      />
+    </div>
+  );
+
+  return (
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+      <div className="space-y-6">
+        {/* 1. Yapay zekâya sor */}
+        <Card>
+          <StepTitle n={1}>Yapay zekâya sor</StepTitle>
+          <p className="mb-3 text-sm text-subtle">
+            Bugünkü ihtiyacı bir cümleyle yazın. Yerel model planın sayılarını önerir, soruları yazmaz.
+          </p>
+          <Textarea
+            value={askText}
+            onChange={(e) => setAskText(e.target.value)}
+            placeholder="ör. Çocuklar çıkarmada zorlanıyor, bugün kolay olsun, Türkçe de az olsun."
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) askAi();
+            }}
+          />
+          <div className="mt-3 flex items-center gap-3">
+            <Button onClick={askAi} loading={asking} disabled={!askText.trim()}>
+              {asking ? "Düşünüyor…" : "Planı öner"}
+            </Button>
+            {aiResult && (
+              <Badge tone={aiResult.source === "ai" ? "brand" : "neutral"}>
+                {aiResult.source === "ai" ? "Yapay zekâ önerisi" : "Kural tabanlı tahmin"}
+              </Badge>
+            )}
+          </div>
+          {aiResult && (
+            <div className="mt-3 space-y-2">
+              <Alert tone="success">{aiResult.aciklama} Form dolduruldu, dilediğiniz gibi değiştirebilirsiniz.</Alert>
+              {aiResult.warning && <Alert tone="warning">{aiResult.warning}</Alert>}
+            </div>
+          )}
+          {aiError && (
+            <Alert tone="danger" className="mt-3">
+              {aiError}
+            </Alert>
+          )}
+        </Card>
+
+        {/* 2. Plan formu */}
+        <Card>
+          <StepTitle n={2}>Planı kontrol et</StepTitle>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            <div>
+              <Label htmlFor="f-sinif">Sınıf</Label>
+              <Select id="f-sinif" value={form.sinif} onChange={(e) => setField("sinif", e.target.value)}>
+                {Array.from({ length: 8 }, (_, i) => i + 1).map((n) => (
+                  <option key={n} value={n}>
+                    {n}. sınıf{n !== 4 ? " (içerik yok)" : ""}
+                  </option>
+                ))}
+              </Select>
+            </div>
+            <div>
+              <Label htmlFor="f-zorluk">Zorluk</Label>
+              <Select id="f-zorluk" value={form.zorluk} onChange={(e) => setField("zorluk", e.target.value)}>
+                {ZORLUK.map((z) => (
+                  <option key={z.value} value={z.value}>
+                    {z.label}
+                  </option>
+                ))}
+              </Select>
+            </div>
+            <div>
+              <Label htmlFor="f-odak">Odak konu</Label>
+              <Select id="f-odak" value={form.odak} onChange={(e) => setField("odak", e.target.value)}>
+                {ODAK.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
+                  </option>
+                ))}
+              </Select>
+            </div>
+            {numberField("mat", "Matematik soru", 0, 20)}
+            {numberField("turkce", "Türkçe soru", 0, 20)}
+            {numberField("fen", "Fen soru", 0, 20)}
+            {numberField("kanal", "Kanal", 0, 255)}
+            {numberField("gun", "Gün no", 1, 366)}
+            <div className="col-span-full">
+              <Label htmlFor="f-tohum">Tohum (aynı tohum = aynı sorular)</Label>
+              <div className="flex max-w-xs gap-2">
+                <Input
+                  id="f-tohum"
+                  type="number"
+                  min={0}
+                  max={65535}
+                  value={form.tohum}
+                  onChange={(e) => setField("tohum", e.target.value)}
+                  className={cn("min-w-0", !inRange(form.tohum, 0, 65535) && "border-red-400")}
+                />
+                <Button
+                  variant="secondary"
+                  onClick={() => setField("tohum", String(randomSeed()))}
+                  title="Yeni tohum: aynı ayarlarla farklı sorular"
+                  aria-label="Tohumu yenile"
+                  className="shrink-0 px-3"
+                >
+                  ↻
+                </Button>
+              </div>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setShowAdvanced((s) => !s)}
+            className="mt-4 text-sm text-subtle underline-offset-2 hover:underline"
+          >
+            {showAdvanced ? "Gelişmiş ayarları gizle" : "Gelişmiş ayarlar"}
+          </button>
+          {showAdvanced && (
+            <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
+              {numberField("seq", "Paket no", 0, 255)}
+              {numberField("kutuphane", "Kütüphane sürümü", 1, 9)}
+            </div>
+          )}
+
+          {error && ready && (
+            <Alert tone="danger" className="mt-4">
+              {error}
+            </Alert>
+          )}
+        </Card>
+      </div>
+
+      <div className="space-y-6">
+        {/* 3. Önizle ve yayınla */}
+        <Card className="border-brand/40">
+          <StepTitle n={3}>Önizle ve yayınla</StepTitle>
+          <div className="rounded-xl bg-foreground p-4 text-white">
+            <div className="mb-1 flex items-center justify-between text-xs text-white/60">
+              <span>Ses paketi</span>
+              {packetText && <span>{new TextEncoder().encode(packetText).length} bayt</span>}
+            </div>
+            <p className="font-mono text-lg break-all sm:text-xl">
+              {ready ? packetText || "Plan geçersiz, formu düzeltin." : "Hazırlanıyor…"}
+            </p>
+          </div>
+          <div className="mt-3 flex flex-wrap items-center gap-3">
+            <Button size="lg" onClick={publish} loading={publishing} disabled={!packet || !ready}>
+              Yayınla (3 kez)
+            </Button>
+            <Button variant="secondary" onClick={() => copy(packetText)} disabled={!packetText}>
+              {copied === packetText && packetText ? "Kopyalandı" : "Kopyala"}
+            </Button>
+            {packet && (
+              <span className="text-sm text-subtle">
+                Kanal {packet.channel} · Paket no {packet.seq} · {questions.length} soru
+              </span>
+            )}
+          </div>
+
+          {published && (
+            <div className="mt-4">
+              {published.mode === "ggwave" ? (
+                <Alert tone="success">Paket hoparlörden 3 kez çalındı. Telefonlar dinliyorsa planı açmış olmalı.</Alert>
+              ) : (
+                <div className="rounded-xl border-2 border-amber-300 bg-amber-50 p-4">
+                  <p className="text-sm font-medium text-amber-900">
+                    Ses modülü henüz hazır değil, paketi APK&apos;daki yapıştırma kutusuna girin.
+                  </p>
+                  <p className="my-3 font-mono text-2xl font-bold break-all text-foreground sm:text-3xl">
+                    {published.packet}
+                  </p>
+                  <Button variant="secondary" size="sm" onClick={() => copy(published.packet)}>
+                    {copied === published.packet ? "Kopyalandı" : "Paketi kopyala"}
+                  </Button>
+                </div>
+              )}
+            </div>
+          )}
+        </Card>
+
+        <Card>
+          <CardTitle>Öğrencinin göreceği sorular</CardTitle>
+          <p className="mb-3 text-sm text-subtle">
+            Öğrencinin telefonu aynı soruları üretir; kişisel tekrar soruları eklenebilir.
+          </p>
+          {questions.length === 0 ? (
+            <p className="text-sm text-subtle">Geçerli bir plan girildiğinde sorular burada görünür.</p>
+          ) : (
+            <div className="space-y-5">
+              {SUBJECTS.map(({ key, label }) => {
+                const list = questions.filter((q) => q.subject === key);
+                if (list.length === 0) return null;
+                return (
+                  <section key={key}>
+                    <h3 className="mb-2 flex items-center gap-2 font-semibold">
+                      {label} <Badge>{list.length}</Badge>
+                    </h3>
+                    <ol className="space-y-2">
+                      {list.map((q, i) => (
+                        <QuestionItem key={q.id + i} q={q} n={i + 1} />
+                      ))}
+                    </ol>
+                  </section>
+                );
+              })}
+            </div>
+          )}
+        </Card>
+
+        <Card>
+          <CardTitle>Son yayınlar</CardTitle>
+          {log.length === 0 ? (
+            <p className="text-sm text-subtle">Henüz yayın yapılmadı.</p>
+          ) : (
+            <ul className="divide-y divide-line">
+              {log.map((entry) => (
+                <li key={entry.time} className="flex items-center gap-3 py-2 text-sm">
+                  <span className="w-12 shrink-0 text-subtle">
+                    {new Date(entry.time).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" })}
+                  </span>
+                  <span className="min-w-0 flex-1 truncate font-mono">{entry.packet}</span>
+                  <Badge tone={entry.mode === "ggwave" ? "success" : "warning"}>
+                    {entry.mode === "ggwave" ? "Ses" : "Elle"}
+                  </Badge>
+                  <Button variant="ghost" size="sm" onClick={() => copy(entry.packet)}>
+                    {copied === entry.packet ? "✓" : "Kopyala"}
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+      </div>
+    </div>
+  );
+}
+
+function StepTitle({ n, children }: { n: number; children: React.ReactNode }) {
+  return (
+    <h2 className="mb-2 flex items-center gap-3 text-lg font-semibold">
+      <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-brand text-sm font-bold text-white">
+        {n}
+      </span>
+      {children}
+    </h2>
+  );
+}
+
+function QuestionItem({ q, n }: { q: Question; n: number }) {
+  return (
+    <li className="rounded-xl bg-muted px-3 py-2 text-sm">
+      <div className="flex gap-2">
+        <span className="shrink-0 font-semibold text-subtle">{n}.</span>
+        <div className="min-w-0 flex-1">
+          <p className="whitespace-pre-line">{q.text}</p>
+          {q.choices && q.choices.length > 0 ? (
+            <div className="mt-1 flex flex-wrap gap-1.5">
+              {q.choices.map((c) => (
+                <span
+                  key={c}
+                  className={cn(
+                    "rounded-lg border px-2 py-0.5",
+                    c === q.answer ? "border-green-400 bg-green-100 font-medium text-green-800" : "border-line bg-white",
+                  )}
+                >
+                  {c}
+                </span>
+              ))}
+            </div>
+          ) : (
+            <p className="mt-1 text-green-800">
+              Cevap: <span className="font-medium">{q.answer}</span>
+            </p>
+          )}
+        </div>
+      </div>
+    </li>
+  );
+}

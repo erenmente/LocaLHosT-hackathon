@@ -28,7 +28,7 @@
 | M7 | Türkçe ve Fen soru bankası (JSON): 10'ar soru, doğru cevap, 3 çeldirici, çeldiriciye bağlı ipucu | P1 | 03.00 | M3 | ⬜ |
 | M8 | `updateProgress` + kişisel tekrar kuralı (başarısı düşük konudan ek soru) | P1 | 04.00 | M6 | ⬜ |
 | M9 | Ek teşhisler: onluk bozma, basamak karıştırma, çarpım tablosu | P1 | 05.00 | M5 | ⬜ |
-| M10 | 100 üretilen soruda hata kontrolü (ölçüm tablosu için) | P1 | 07.00 | M4 | ⬜ |
+| M10 | 100 üretilen soruda hata kontrolü (ölçüm tablosu için) | P1 | 07.00 | M4 | ✅ |
 | M11 | Sunum için kaynaklı afet verileri (MEB, UNICEF, AFAD linkli) | P1 | 10.00 | | ⬜ |
 
 ## Enes — Öğrenci uygulaması / APK (`ogrenci-app/`, `shared/yanki/wave.ts`)

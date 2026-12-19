@@ -1,0 +1,55 @@
+# Öğrenci uygulamasını (ogrenci-app) GitHub'da derler.
+# APK: Actions → ilgili çalıştırma → Artifacts → "yanki-apk" (zip içinde app-debug.apk).
+name: APK
+
+on:
+  push:
+    paths:
+      - "ogrenci-app/**"
+      - "shared/**"
+      - ".github/workflows/apk.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ogrenci-app
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24 # Capacitor CLI 9 en az Node 24 istiyor
+          cache: npm
+          cache-dependency-path: ogrenci-app/package-lock.json
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Web derlemesi
+        run: |
+          npm ci
+          npm run build
+          npx cap sync android
+
+      - name: APK derlemesi (debug)
+        working-directory: ogrenci-app/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: yanki-apk
+          path: ogrenci-app/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error

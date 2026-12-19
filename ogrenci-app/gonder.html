@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>YANKI · Test vericisi</title>
+    <link rel="stylesheet" href="/src/dev/sender.css" />
+  </head>
+  <body>
+    <header class="top">
+      <div class="brand">
+        <span class="logo" data-icon="logo"></span>
+        <div>
+          <h1>YANKI <span>test vericisi</span></h1>
+          <p>Laptop hoparlöründen günlük plan paketini çalar. Telefon "Dinleniyor" ekranında olmalı.</p>
+        </div>
+      </div>
+      <span class="dev-pill">Yalnızca geliştirme · APK'ya girmez</span>
+    </header>
+
+    <main class="layout">
+      <!-- Sol: plan ayarları -->
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Plan</h2>
+          <div class="presets" role="group" aria-label="Hazır senaryolar">
+            <button type="button" class="chip" data-preset="demo"><i data-icon="demo"></i>Demo <small>35 + 27</small></button>
+            <button type="button" class="chip" data-preset="kisa"><i data-icon="quick"></i>Kısa test</button>
+            <button type="button" class="chip" data-preset="mat"><i data-icon="math"></i>Yalnız matematik</button>
+            <button type="button" class="chip" data-preset="rastgele"><i data-icon="shuffle"></i>Rastgele</button>
+          </div>
+        </div>
+
+        <form id="form" autocomplete="off">
+          <div class="group">
+            <h3>Yayın</h3>
+            <div class="grid-3">
+              <label>Kanal <input name="channel" type="number" min="0" max="255" value="7" /></label>
+              <label>Paket no <input name="seq" type="number" min="0" max="255" value="1" /></label>
+              <label>Gün <input name="gun" type="number" min="1" max="366" value="12" /></label>
+            </div>
+          </div>
+
+          <div class="group">
+            <h3>Dersler</h3>
+            <div class="grid-3">
+              <label class="subject mat">Matematik <input name="mat" type="number" min="0" max="20" value="10" /></label>
+              <label class="subject turkce">Türkçe <input name="turkce" type="number" min="0" max="20" value="5" /></label>
+              <label class="subject fen">Fen <input name="fen" type="number" min="0" max="20" value="5" /></label>
+            </div>
+          </div>
+
+          <div class="group">
+            <h3>Zorluk ve odak</h3>
+            <div class="segmented" role="radiogroup" aria-label="Zorluk">
+              <label><input type="radio" name="zorluk" value="1" /><span>Kolay</span></label>
+              <label><input type="radio" name="zorluk" value="2" checked /><span>Orta</span></label>
+              <label><input type="radio" name="zorluk" value="3" /><span>Zor</span></label>
+            </div>
+            <div class="segmented five" role="radiogroup" aria-label="Odak">
+              <label><input type="radio" name="odak" value="0" /><span>Yok</span></label>
+              <label><input type="radio" name="odak" value="1" /><span>+</span></label>
+              <label><input type="radio" name="odak" value="2" /><span>−</span></label>
+              <label><input type="radio" name="odak" value="3" checked /><span>×</span></label>
+              <label><input type="radio" name="odak" value="4" /><span>÷</span></label>
+            </div>
+          </div>
+
+          <div class="group">
+            <h3>Gelişmiş</h3>
+            <div class="grid-2">
+              <label>Tohum
+                <span class="with-button">
+                  <input name="tohum" type="number" min="0" max="65535" value="22347" />
+                  <button type="button" id="dice" class="icon" title="Yeni tohum" aria-label="Yeni tohum" data-icon="refresh"></button>
+                </span>
+              </label>
+              <label>Tekrar <input name="repeat" type="number" min="1" max="5" value="3" /></label>
+            </div>
+            <label class="range">Ses şiddeti <output id="volumeOut">50</output>
+              <input name="volume" type="range" min="10" max="100" step="5" value="50" />
+            </label>
+          </div>
+        </form>
+      </section>
+
+      <!-- Sağ: paket, yayın, önizleme -->
+      <section class="stack">
+        <div class="panel packet-card">
+          <div class="panel-head">
+            <h2>Paket</h2>
+            <span id="valid" class="badge ok">Geçerli</span>
+          </div>
+          <div class="packet-row">
+            <code id="packet"></code>
+            <button type="button" id="copy" class="icon" title="Kopyala" aria-label="Paketi kopyala" data-icon="copy"></button>
+          </div>
+          <p id="packetError" class="error" hidden></p>
+          <ul id="params" class="params"></ul>
+          <canvas id="wave" height="70" aria-label="Paketin ses dalgası"></canvas>
+          <p id="meta" class="muted"></p>
+        </div>
+
+        <div class="panel">
+          <button type="button" id="play" class="play">
+            <span class="play-icon" id="playIcon" data-icon="play"></span>
+            <span id="playLabel">Yayını çal</span>
+          </button>
+          <div class="progress" aria-hidden="true"><div id="bar"></div></div>
+          <p id="status" class="status">Hazır. Telefonu hoparlöre ~1 m yaklaştırın.</p>
+          <div class="actions">
+            <button type="button" id="wav" class="secondary"><i data-icon="download"></i>.wav indir</button>
+            <button type="button" id="checklist" class="secondary"><i data-icon="checklist"></i>KT0 kontrol listesi</button>
+          </div>
+          <ol id="steps" class="steps" hidden>
+            <li>Telefon uçak modunda, YANKI açık, kanal aynı.</li>
+            <li>"Dinlemeye başla" → mikrofon izni verildi, ses çubuğu oynuyor.</li>
+            <li>Laptop sesi açık, telefon hoparlöre ~1 m.</li>
+            <li>"Yayını çal" → telefonda "Günlük plan" ekranı açıldı mı?</li>
+            <li>"Başla" → ilk sorular aşağıdaki önizlemeyle aynı mı?</li>
+          </ol>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Telefonda çıkacak sorular</h2>
+            <span id="qcount" class="muted"></span>
+          </div>
+          <ol id="preview" class="preview"></ol>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Gönderim geçmişi</h2>
+            <button type="button" id="clearLog" class="link">Temizle</button>
+          </div>
+          <ul id="log" class="log"><li class="muted">Henüz yayın yok.</li></ul>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="/src/dev/sender.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">YANKI</string>
+    <string name="title_activity_main">YANKI</string>
+    <string name="package_name">com.localhost.yanki</string>
+    <string name="custom_url_scheme">com.localhost.yanki</string>
+</resources>

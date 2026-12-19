@@ -1,0 +1,247 @@
+import { useRef, useState } from 'react'
+import { decodePacket } from '@shared/yanki/protocol'
+import { answer, continueAfterHint, startSession } from './state/session'
+import { loadState, resetState, saveState, type SavedState } from './state/storage'
+import { nextOfflinePacket, todayKey } from './state/calendar'
+import { DEMO_PROFILES } from './state/profiles'
+import { stopSpeaking } from './audio/speak'
+import { Header } from './components/Header'
+import { ChannelScreen } from './screens/ChannelScreen'
+import { ListenScreen, type PacketOutcome, type PacketSource } from './screens/ListenScreen'
+import { PlanScreen } from './screens/PlanScreen'
+import { QuestionScreen, type Feedback } from './screens/QuestionScreen'
+import { DoneScreen } from './screens/DoneScreen'
+import { SettingsScreen } from './screens/SettingsScreen'
+
+type View = 'kanal' | 'dinle' | 'plan' | 'ders' | 'bitti'
+
+/** Telefondaki içerik kütüphanesinin sürümü (paketteki "kutuphane" değeri). */
+const LIBRARY_VERSION = 1
+
+type Boot = { saved: SavedState; view: View; notice: string }
+
+// Açılış: yarım plan varsa sürdür (A6); yoksa ve yayın gelmediyse çevrimdışı takvimle günü aç (A7).
+function boot(): Boot {
+  const saved = loadState()
+  if (saved.channel === null) return { saved, view: 'kanal', notice: '' }
+
+  const session = saved.session
+  if (session && session.phase !== 'bitti') {
+    const started = session.index > 0 || session.results.length > 0
+    return { saved, view: started ? 'ders' : 'plan', notice: started ? 'Kaldığın yerden devam ediyorsun.' : '' }
+  }
+
+  const today = todayKey()
+  if (saved.lastPacketRaw && saved.lastPacketDate) {
+    const next = nextOfflinePacket(saved.lastPacketRaw, saved.lastPacketDate, today)
+    if (next) {
+      const offline = startSession(next.packet, next.raw, saved.progress)
+      if (offline.questions.length > 0) {
+        const updated: SavedState = { ...saved, session: offline, lastPacketRaw: next.raw, lastPacketDate: today }
+        saveState(updated)
+        return { saved: updated, view: 'plan', notice: 'Bugün yayın gelmedi, planını hazırladım.' }
+      }
+    }
+  }
+
+  // Bugünkü plan bitmişse özeti göster, değilse yayını bekle
+  const doneToday = session?.phase === 'bitti' && saved.lastPacketDate === today
+  return { saved, view: doneToday ? 'bitti' : 'dinle', notice: '' }
+}
+
+export default function App() {
+  const [initial] = useState(boot)
+  const [saved, setSaved] = useState<SavedState>(initial.saved)
+  const [view, setView] = useState<View>(initial.view)
+  const [notice, setNotice] = useState(initial.notice)
+  const [feedback, setFeedback] = useState<Feedback>(null)
+  const [settingsOpen, setSettingsOpen] = useState(false)
+
+  // Aynı anda gelen iki olay (öğretmen paketi 3 kez çalar) eski state görmesin diye en güncel kayıt ref'te
+  const savedRef = useRef(saved)
+
+  function update(next: SavedState) {
+    savedRef.current = next
+    setSaved(next)
+    saveState(next)
+  }
+
+  function handlePacket(raw: string, source: PacketSource): PacketOutcome {
+    const text = raw.trim()
+    const current = savedRef.current
+    const decoded = decodePacket(text)
+    if (!decoded.ok) {
+      // Elle girişte "tekrar dinleniyor" yanıltıcı olur
+      const typo = source === 'elle' && (decoded.reason === 'saglama' || decoded.reason === 'bicim')
+      return { kind: 'hata', message: typo ? 'Paket eksik ya da hatalı yazılmış. Kontrol edip tekrar yaz.' : decoded.message }
+    }
+
+    const packet = decoded.packet
+    if (packet.channel !== current.channel) {
+      return {
+        kind: 'yoksay',
+        message: `Kanal ${packet.channel} yayını duyuldu. Senin kanalın ${current.channel}, beklemeye devam.`,
+      }
+    }
+    // Ses için de mesaj: kayıttan tekrar çalınca telefon sessizce yok saymasın, çocuk/öğretmen nedenini görsün
+    if (current.seenPackets.includes(text)) return { kind: 'yoksay', message: 'Bu planı zaten aldın.' }
+    if (packet.template !== 'G') {
+      return { kind: 'hata', message: 'Bu etkinlik türü bu uygulamada henüz yok. Günlük plan bekleniyor.' }
+    }
+    if (packet.params[0] !== LIBRARY_VERSION) {
+      return { kind: 'hata', message: 'Bu plan yeni bir ders kütüphanesi istiyor. Uygulamayı güncelleyin.' }
+    }
+
+    const session = startSession(packet, text, current.progress)
+    if (session.questions.length === 0) return { kind: 'hata', message: 'Plan boş geldi, tekrar dinleniyor.' }
+
+    update({
+      ...current,
+      session,
+      lastPacketRaw: text,
+      lastPacketDate: todayKey(),
+      seenPackets: [...current.seenPackets, text],
+    })
+    setFeedback(null)
+    setNotice('')
+    setView('plan')
+    return { kind: 'kabul' }
+  }
+
+  function handleAnswer(given: string) {
+    const current = savedRef.current
+    if (!current.session) return
+    stopSpeaking()
+    const result = answer(current.session, given, current.progress)
+    update({ ...current, session: result.session, progress: result.progress })
+    setFeedback({ correct: result.correct, message: result.message })
+    setNotice('')
+    if (result.session.phase === 'bitti') setView('bitti')
+  }
+
+  function handleContinue() {
+    const current = savedRef.current
+    if (!current.session) return
+    stopSpeaking()
+    update({ ...current, session: continueAfterHint(current.session) })
+    setFeedback(null)
+  }
+
+  function handleChannel(channel: number) {
+    update({ ...savedRef.current, channel })
+    if (view === 'kanal') setView('dinle')
+  }
+
+  // Demo profili: ilerleme o profile ayarlanır, eski plan silinir ki aynı yayın yeniden açılabilsin
+  function handleProfile(id: string) {
+    const profile = DEMO_PROFILES.find((p) => p.id === id)
+    if (!profile) return
+    update({
+      ...savedRef.current,
+      progress: structuredClone(profile.progress),
+      profileId: profile.id,
+      session: null,
+      seenPackets: [],
+      lastPacketRaw: null,
+      lastPacketDate: null,
+    })
+    setFeedback(null)
+    setNotice('')
+    setView('dinle')
+  }
+
+  function handleReset() {
+    const channel = savedRef.current.channel
+    resetState()
+    update({ ...loadState(), channel })
+    setFeedback(null)
+    setNotice('')
+    setView(channel === null ? 'kanal' : 'dinle')
+  }
+
+  // Oturumu silmeden dinleme ekranına geç. Yeni bir G paketi kabul edilirse yarım oturumun yerine geçer
+  // (o ana kadarki ilerleme zaten kaydedildi).
+  function goListen() {
+    stopSpeaking()
+    setFeedback(null)
+    setNotice('')
+    setSettingsOpen(false)
+    setView('dinle')
+  }
+
+  /** Yarım plan varsa dinleme ekranından ona dönüş: başlanmışsa soruya, başlanmamışsa plan özetine. */
+  function backToPlan() {
+    const session = savedRef.current.session
+    if (!session || session.phase === 'bitti') return
+    setView(session.index > 0 || session.results.length > 0 ? 'ders' : 'plan')
+  }
+
+  function renderView() {
+    const session = saved.session
+    if (view === 'kanal' || saved.channel === null) return <ChannelScreen onSave={handleChannel} />
+    if (view === 'plan' && session) {
+      return (
+        <PlanScreen
+          session={session}
+          notice={notice}
+          onStart={() => {
+            setNotice('')
+            setView('ders')
+          }}
+          onListen={goListen}
+        />
+      )
+    }
+    if (view === 'ders' && session && session.phase !== 'bitti') {
+      return (
+        <>
+          {notice && <p className="banner banner-info">{notice}</p>}
+          <QuestionScreen session={session} feedback={feedback} onAnswer={handleAnswer} onContinue={handleContinue} />
+        </>
+      )
+    }
+    if ((view === 'bitti' || view === 'ders') && session?.phase === 'bitti') {
+      return (
+        <DoneScreen
+          session={session}
+          lastMessage={feedback && !feedback.correct ? feedback.message : ''}
+          onListen={goListen}
+        />
+      )
+    }
+    const resumable = session !== null && session.phase !== 'bitti'
+    return (
+      <ListenScreen
+        channel={saved.channel}
+        notice={notice}
+        onPacket={handlePacket}
+        onBackToPlan={resumable ? backToPlan : undefined}
+      />
+    )
+  }
+
+  return (
+    <main className="app">
+      <Header
+        channel={saved.channel}
+        onSettings={settingsOpen ? undefined : () => {
+          stopSpeaking()
+          setSettingsOpen(true)
+        }}
+      />
+      {settingsOpen ? (
+        <SettingsScreen
+          channel={saved.channel}
+          profileId={saved.profileId}
+          onChannel={handleChannel}
+          onProfile={handleProfile}
+          onReset={handleReset}
+          onListen={goListen}
+          onClose={() => setSettingsOpen(false)}
+        />
+      ) : (
+        renderView()
+      )}
+    </main>
+  )
+}
