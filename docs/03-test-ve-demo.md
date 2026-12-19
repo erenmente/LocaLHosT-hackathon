@@ -2,7 +2,7 @@
 
 ## 1. İlk teknik deney: ses yayını gerçekten çalışıyor mu?
 
-Sorumlu: Kişi A. Zaman: KT1 (22.30) sonrası ilk iş, ölçümler 05.00–09.00.
+Sorumlu: Kişi A. Zaman: KT1 (22.30) sonrası ilk iş, ölçümler 04.30–07.00.
 
 **Kurulum:** Laptop hoparlörü %80 ses, paket `Y1|7|1|K|8,3,5,42|6E` (20 bayt), ggwave'in hızlı sesli protokolü. En az 2 farklı telefon (biri eski/ucuz olsun).
 

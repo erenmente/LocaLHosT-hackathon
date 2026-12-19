@@ -1,8 +1,8 @@
 # Proje bağlamı (ekip için ortak)
 
-Doğu Anadolu Hackathon'26, tema: **Eğitim Eşitliğinde Yapay Zeka**. 3 kişilik ekip, kod 20 Aralık 13.00'te biter, sunum 16.00.
+Doğu Anadolu Hackathon'26, tema: **Eğitim Eşitliğinde Yapay Zeka**. 3 kişilik ekip, uygulama 20 Aralık 10.00'da biter, sunum dosyası 12.00'ye kadar yüklenir, sunum 16.00.
 Ürün: **YANKI AI**. Afet sonrası internet ve baz istasyonu yokken ilkokul/ortaokul eğitimini sürdürmek. Öğretmen laptopundaki yerel model (Ollama) etkinlik hazırlar, etkinlik ~20 baytlık bir komut olarak **ses sinyaliyle** (ggwave) sınıftaki telefonlara yayınlanır. Telefon (uçak modunda PWA) etkinliği yerelde kurar, cevaplar QR kart + kamerayla toplanır.
-**Önce `docs/01-plan.md`'yi oku** (kapsam, iş dağılımı, saatler). Mimari: `docs/02-mimari.md`. Kod 20 Ara 13.00'te biter, sunum 16.00.
+**Önce `docs/01-plan.md`'yi oku** (kapsam, iş dağılımı, saatler). Mimari: `docs/02-mimari.md`. Uygulama 20 Ara 10.00'da biter, sunum 16.00.
 
 ## Kurallar
 - Arayüz metinleri ve kod yorumları Türkçe. Kod (değişken, fonksiyon) adları İngilizce.

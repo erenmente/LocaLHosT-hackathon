@@ -1,6 +1,6 @@
 # YANKI AI — Hackathon planı
 
-> Ekip için tek sayfalık özet. Saatler Türkiye saati. Son güncelleme: 19 Ara 19.05. Kod 20 Ara 13.00’te biter, sunum 16.00.
+> Ekip için tek sayfalık özet. Saatler Türkiye saati. Son güncelleme: 19 Ara 19.05. Uygulama 20 Ara 10.00’da biter, sunum dosyası 12.00’ye kadar yüklenir, sunum 16.00.
 > Teknik ayrıntı: [02-mimari.md](02-mimari.md) · Test ve demo: [03-test-ve-demo.md](03-test-ve-demo.md) · Jüri soruları: [04-degerlendirme.md](04-degerlendirme.md) · İlk öneri: [00-oneri.md](00-oneri.md)
 
 ## 1. Tek cümlede
@@ -41,7 +41,7 @@ Deprem gibi afetlerden sonra internet, baz istasyonu ve elektrik kesildiğinde, 
 4. Uçak modunda çalışma: `/dinle` sayfası telefonda önbellekten açılıyor.
 5. Kural tabanlı yedek: model yanıt vermezse istekten şablonu basit kurallarla seçmek.
 
-**P1: Demoyu güçlü yapanlar** (hedef: 05.00)
+**P1: Demoyu güçlü yapanlar** (hedef: 04.30)
 6. Cevap toplama: öğrenci ekranında cevap QR'ı ve basılı QR kartlar, öğretmen kamerasıyla tarama, dağılım grafiği.
 7. Yapay zekâ analizi: cevap dağılımından kavram yanılgısı + takip etkinliği önerisi, tek tıkla yeniden yayın.
 8. Sesli mod (görme engelli öğrenci): soruyu sesli okuma (`speak`), dilimlere dokununca ton ve titreşim.
@@ -76,13 +76,14 @@ Engellenmemek için: A işini bitirene kadar B, `?paket=Y1|...` adres parametres
 | **22.30** | **KT1:** Laptoptan yayın, telefonda paket ekrana düşüyor | Olmazsa: QR başlatma birincil olur, ses "deney" olarak sunulur |
 | 22.30–00.30 | Entegrasyon, Vercel'e deploy, uçak modu testi | |
 | **00.30** | **KT2:** Uçak modunda iki telefon aynı pizzayı açıyor | P0 bitti |
-| 00.30–05.00 | Faz 2: P1 özellikleri | |
-| 02.00–08.00 | Dönüşümlü uyku: herkes en az 2–3 saat, aynı anda en fazla bir kişi | |
-| 05.00–09.00 | P2 (zaman varsa), ölçümler (03 belgesindeki tablo) | |
-| **09.00** | **KT3: Özellik dondurma.** Bundan sonra yeni özellik yok, sadece hata düzeltme | |
-| 09.00–11.30 | Hata düzeltme, cila, demo provası 1–2, yedek demo videosu | |
-| 11.30–13.00 | Son build, son deploy, telefonlarda önbelleği yenile, teslim | **13.00 kod bitti** |
-| 13.00–15.30 | Sunum çalışması: slaytlar, demo provası ×3, jüri soruları (04 belgesi) | |
+| 00.30–04.30 | Faz 2: P1 özellikleri | |
+| 01.00–07.00 | Dönüşümlü uyku: herkes en az 2 saat, aynı anda en fazla bir kişi | |
+| 04.30–07.00 | Ölçümler (03 belgesindeki tablo), P2 ancak her şey bittiyse | |
+| **07.00** | **KT3: Özellik dondurma.** Bundan sonra yeni özellik yok, sadece hata düzeltme | |
+| 07.00–09.00 | Hata düzeltme, demo provası 1, yedek demo videosu çekimi | |
+| 09.00–10.00 | Son build, son deploy, telefonlarda önbelleği yenile | **10.00 uygulama bitti** |
+| 10.00–12.00 | Slaytlar (ölçüm sonuçları dahil), sunum dosyasını yükle | **12.00 sunum yüklendi** |
+| 12.00–15.30 | Demo provası ×3, jüri soruları (04 belgesi), dinlenme | |
 | 15.30–16.00 | Demo öncesi kontrol listesi (03 belgesi) | |
 | **16.00** | **Sunum** | |
 
