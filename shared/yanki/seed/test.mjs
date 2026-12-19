@@ -13,6 +13,7 @@ registerHooks({
 
 const { olcme, buildDailyPlan, updateProgress, checkAnswer, diagnose, mathQuestion } = await import("./index.ts");
 const { ureticiler } = await import("./kesirler.ts");
+const { QUESTION_BANK, validateBank } = await import("../content/banka.ts");
 const { decodePacket, encodePacket } = await import("../protocol.ts");
 
 const packet = (p = {}) => {
@@ -231,4 +232,12 @@ test("öğretmen cümlesi forma çevrilir, model bozuk veri verse de form protok
       const params = [1, p.sinif, 1, p.zorluk, p.mat, p.turkce, p.fen, p.odak, 1];
       assert.ok(decodePacket(encodePacket({ channel: 7, seq: 1, template: "G", params })).ok, text);
     }
+});
+
+test("soru bankası: yalnızca doğru seçenek kabul edilir, her yanlışa ipucu var", () => {
+  assert.deepEqual(validateBank(), []);
+  for (const q of [...QUESTION_BANK.turkce, ...QUESTION_BANK.fen]) {
+    assert.deepEqual(q.choices.filter((c) => checkAnswer(q, c)), [q.answer], q.id);
+    for (const c of q.choices.filter((x) => x !== q.answer)) assert.ok(diagnose(q, c)?.hint, `${q.id}: ${c}`);
+  }
 });
