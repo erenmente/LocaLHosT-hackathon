@@ -1,4 +1,4 @@
--- Supabase > SQL Editor'de bir kez çalıştırın.
+-- Supabase > SQL Editor'de çalıştırın. Tekrar çalıştırmak güvenli.
 -- Her kullanıcı için profiles satırı tutar; rol, kayıt sırasında user_metadata'dan kopyalanır.
 
 create table if not exists public.profiles (
@@ -11,6 +11,8 @@ create table if not exists public.profiles (
 alter table public.profiles enable row level security;
 
 -- Herkes yalnızca kendi profilini görür ve günceller
+drop policy if exists "profiles: kendini oku" on public.profiles;
+drop policy if exists "profiles: kendini güncelle" on public.profiles;
 create policy "profiles: kendini oku" on public.profiles
   for select using (auth.uid() = id);
 create policy "profiles: kendini güncelle" on public.profiles
