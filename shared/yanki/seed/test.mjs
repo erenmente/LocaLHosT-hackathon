@@ -15,6 +15,8 @@ const { olcme, buildDailyPlan, updateProgress, checkAnswer, diagnose, mathQuesti
 const { ureticiler } = await import("./kesirler.ts");
 const { QUESTION_BANK, validateBank } = await import("../content/banka.ts");
 const { decodePacket, encodePacket } = await import("../protocol.ts");
+const { createLessonPacket, LESSONS } = await import("../lessons.ts");
+const { buildLesson, kazanimBul } = await import("./index.ts");
 
 const packet = (p = {}) => {
   const v = { sinif: 4, gun: 12, zorluk: 2, mat: 10, odak: 3, tohum: 8492, ...p };
@@ -72,6 +74,55 @@ test("aynı paket aynı planı verir; gün ya da tohum değişince plan değişi
   assert.equal(mathOf(plan).length, 10);
   assert.notDeepEqual(buildDailyPlan(packet({ gun: 13 })), plan);
   assert.notDeepEqual(buildDailyPlan(packet({ gun: 11, tohum: 8493 })), plan);
+});
+
+test("ders içeriği önce, alıştırmalar sonra gelir ve eksik PDF için yerel not kullanılır", () => {
+  for (const lesson of LESSONS) {
+    assert.equal(kazanimBul(lesson.no).kod, lesson.skill);
+    const input = { channel: 7, seq: 1, lessonNo: lesson.no, questionCount: 5, seed: 42 };
+    const raw = encodePacket(createLessonPacket(input));
+    assert.equal(buildLesson(raw, 8), null);
+    assert.equal(buildLesson(raw.slice(1), 7), null);
+    assert.equal(buildLesson(encodePacket(packet()), 7), null);
+    const offline = buildLesson(raw, 7);
+    assert.deepEqual(offline.steps.map(s => s.kind), ["lesson", "practice"]);
+    assert.equal(offline.steps[0].content.kind, "notes");
+    assert.ok(offline.steps[0].content.notes.length > 0);
+    const local = buildLesson(raw, 7, [lesson.pdf]);
+    assert.equal(local.steps[0].content.path, lesson.pdf);
+    assert.deepEqual(local.steps[1], offline.steps[1]);
+    assert.equal(local.steps[1].questions.length, 5);
+    for (const change of [{channel: 256}, {seq: -1}, {lessonNo: 17}, {questionCount: 21}, {seed: 0.5}])
+      assert.throws(() => createLessonPacket({ ...input, ...change }), RangeError);
+  }
+});
+
+test("T paketi iki kesir dersinde de kodlama ve çözme sonrası aynı alıştırmaları üretir", () => {
+  for (const [no, skill] of [[12, "M.4.1.6.1"], [16, "M.4.1.6.2"]]) {
+    for (const [count, seed] of [[1, 0], [5, 22347], [20, 65535]]) {
+      const p = { channel: 7, seq: 1, template: "T", params: [1, 4, no, count, seed] };
+      const decoded = decodePacket(encodePacket(p));
+      assert.ok(decoded.ok);
+      assert.deepEqual(decoded.packet, p);
+      const plan = buildDailyPlan(p);
+      assert.equal(plan.length, count);
+      assert.ok(plan.every((q) => q.subject === "mat" && q.skill === skill && !q.review));
+      assert.equal(new Set(plan.map((q) => q.text)).size, count);
+      assert.deepEqual(buildDailyPlan(decoded.packet, { [skill]: { total: 5, correct: 0 } }), plan);
+      const other = buildDailyPlan({ ...p, params: [1, 4, no, count, seed ^ 1] });
+      assert.notDeepEqual(other.map((q) => q.text), plan.map((q) => q.text));
+    }
+  }
+});
+
+test("geçersiz veya desteklenmeyen T paketi başka bir konudan soru getirmez", () => {
+  for (const params of [
+    [1, 4, 12, 5], [2, 4, 12, 5, 0], [1, 3, 12, 5, 0], [1, 4, 13, 5, 0],
+    [1, 4, 16, 0, 0], [1, 4, 12, 21, 0], [1, 4, 16, 1.5, 0],
+    [1, 4, 12, 5, -1], [1, 4, 16, 5, 65536],
+  ]) {
+    assert.deepEqual(buildDailyPlan({ channel: 7, seq: 1, template: "T", params }), []);
+  }
 });
 
 test("demo paketinin ilk sorusu 35 + 27 (üreteç değişirse yeni tohum seçilmeli)", () => {
