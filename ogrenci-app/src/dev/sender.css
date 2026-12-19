@@ -56,13 +56,26 @@ p {
 }
 
 .logo {
-  font-size: 2.2rem;
-  width: 56px;
-  height: 56px;
+  font-size: 30px;
+  width: 52px;
+  height: 52px;
   display: grid;
   place-items: center;
-  background: rgb(255 255 255 / 0.15);
-  border-radius: 16px;
+  color: #fff;
+  background: rgb(255 255 255 / 0.12);
+  border: 1px solid rgb(255 255 255 / 0.25);
+  border-radius: 14px;
+}
+
+/* Satır içi ikonlar */
+[data-icon] {
+  display: inline-grid;
+  place-items: center;
+  font-style: normal;
+  line-height: 0;
+}
+i[data-icon] {
+  font-size: 1.05em;
 }
 
 h1 {
@@ -268,15 +281,28 @@ button:disabled {
 }
 
 .chip {
-  padding: 6px 10px;
-  border-radius: 999px;
-  background: var(--brand-soft);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px 6px 10px;
+  border-radius: 8px;
+  background: #fff;
   color: var(--brand-dark);
+  border: 1px solid #cfe3df;
   font-size: 0.8rem;
   font-weight: 600;
+  transition: background 0.15s, border-color 0.15s;
+}
+.chip i {
+  color: var(--brand);
+}
+.chip small {
+  font-weight: 500;
+  color: var(--muted);
 }
 .chip:hover {
-  background: #99f6e4;
+  background: #f0fdfa;
+  border-color: var(--brand);
 }
 
 .presets {
@@ -286,14 +312,26 @@ button:disabled {
 }
 
 .icon {
+  display: grid;
+  place-items: center;
   min-width: 42px;
   min-height: 42px;
   border-radius: 10px;
   background: #f0f2f1;
-  font-size: 1.1rem;
+  color: var(--muted);
+  font-size: 1.15rem;
 }
 .icon:hover {
   background: var(--brand-soft);
+  color: var(--brand-dark);
+}
+.packet-row .icon {
+  background: #1b2e2b;
+  color: #5eead4;
+}
+.packet-row .icon:hover {
+  background: #24403b;
+  color: #99f6e4;
 }
 
 .badge {
@@ -399,7 +437,7 @@ canvas {
   box-shadow: 0 6px 16px rgb(180 83 9 / 0.3);
 }
 .play-icon {
-  font-size: 1rem;
+  font-size: 1.05rem;
   width: 32px;
   height: 32px;
   display: grid;
@@ -438,6 +476,10 @@ canvas {
 }
 
 .secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   min-height: 44px;
   border-radius: 12px;
   background: #fff;

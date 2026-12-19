@@ -9,7 +9,7 @@
   <body>
     <header class="top">
       <div class="brand">
-        <span class="logo" aria-hidden="true">📡</span>
+        <span class="logo" data-icon="logo"></span>
         <div>
           <h1>YANKI <span>test vericisi</span></h1>
           <p>Laptop hoparlöründen günlük plan paketini çalar. Telefon "Dinleniyor" ekranında olmalı.</p>
@@ -24,10 +24,10 @@
         <div class="panel-head">
           <h2>Plan</h2>
           <div class="presets" role="group" aria-label="Hazır senaryolar">
-            <button type="button" class="chip" data-preset="demo">🎬 Demo (35 + 27)</button>
-            <button type="button" class="chip" data-preset="kisa">⚡ Kısa test</button>
-            <button type="button" class="chip" data-preset="mat">➗ Yalnız matematik</button>
-            <button type="button" class="chip" data-preset="rastgele">🎲 Rastgele</button>
+            <button type="button" class="chip" data-preset="demo"><i data-icon="demo"></i>Demo <small>35 + 27</small></button>
+            <button type="button" class="chip" data-preset="kisa"><i data-icon="quick"></i>Kısa test</button>
+            <button type="button" class="chip" data-preset="mat"><i data-icon="math"></i>Yalnız matematik</button>
+            <button type="button" class="chip" data-preset="rastgele"><i data-icon="shuffle"></i>Rastgele</button>
           </div>
         </div>
 
@@ -72,7 +72,7 @@
               <label>Tohum
                 <span class="with-button">
                   <input name="tohum" type="number" min="0" max="65535" value="22347" />
-                  <button type="button" id="dice" class="icon" title="Rastgele tohum">🎲</button>
+                  <button type="button" id="dice" class="icon" title="Yeni tohum" aria-label="Yeni tohum" data-icon="refresh"></button>
                 </span>
               </label>
               <label>Tekrar <input name="repeat" type="number" min="1" max="5" value="3" /></label>
@@ -93,7 +93,7 @@
           </div>
           <div class="packet-row">
             <code id="packet"></code>
-            <button type="button" id="copy" class="icon" title="Kopyala">📋</button>
+            <button type="button" id="copy" class="icon" title="Kopyala" aria-label="Paketi kopyala" data-icon="copy"></button>
           </div>
           <p id="packetError" class="error" hidden></p>
           <ul id="params" class="params"></ul>
@@ -103,14 +103,14 @@
 
         <div class="panel">
           <button type="button" id="play" class="play">
-            <span class="play-icon" aria-hidden="true">▶</span>
+            <span class="play-icon" id="playIcon" data-icon="play"></span>
             <span id="playLabel">Yayını çal</span>
           </button>
           <div class="progress" aria-hidden="true"><div id="bar"></div></div>
           <p id="status" class="status">Hazır. Telefonu hoparlöre ~1 m yaklaştırın.</p>
           <div class="actions">
-            <button type="button" id="wav" class="secondary">⬇ .wav indir</button>
-            <button type="button" id="checklist" class="secondary">✅ KT0 kontrol listesi</button>
+            <button type="button" id="wav" class="secondary"><i data-icon="download"></i>.wav indir</button>
+            <button type="button" id="checklist" class="secondary"><i data-icon="checklist"></i>KT0 kontrol listesi</button>
           </div>
           <ol id="steps" class="steps" hidden>
             <li>Telefon uçak modunda, YANKI açık, kanal aynı.</li>

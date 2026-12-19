@@ -2,6 +2,9 @@
 import { encodePacket, TEMPLATES } from '@shared/yanki/protocol'
 import { buildDailyPlan, type Question } from '@shared/yanki/seed'
 import { encodeToSamples, packetToWav, sendPacket } from '@shared/yanki/wave'
+import { ICONS, mountIcons } from './icons'
+
+mountIcons()
 
 const SAMPLE_RATE = 48000
 const GAP_SECONDS = 0.5 // wave.ts'teki tekrarlar arası sessizlik
@@ -188,6 +191,7 @@ playBtn.addEventListener('click', async () => {
   playing = true
   playBtn.classList.add('playing')
   playLabel.textContent = 'Çalınıyor…'
+  $('#playIcon').innerHTML = ICONS.stop
   void render()
   const started = performance.now()
   let frame = 0
@@ -202,7 +206,7 @@ playBtn.addEventListener('click', async () => {
   try {
     await sendPacket(raw, { repeat, volume: num('volume') })
     const took = ((performance.now() - started) / 1000).toFixed(1)
-    setStatus(`✔ Bitti (${took} sn). Telefonda "Günlük plan" ekranı açıldı mı?`)
+    setStatus(`Bitti (${took} sn). Telefonda "Günlük plan" ekranı açıldı mı?`)
     addLog(raw, `${repeat}× çalındı`)
   } catch (e) {
     setStatus(`Çalınamadı: ${e instanceof Error ? e.message : String(e)}`, true)
@@ -212,6 +216,7 @@ playBtn.addEventListener('click', async () => {
     playing = false
     playBtn.classList.remove('playing')
     playLabel.textContent = 'Yayını çal'
+    $('#playIcon').innerHTML = ICONS.play
     void render()
   }
 })
@@ -227,7 +232,7 @@ wavBtn.addEventListener('click', async () => {
     a.download = `yanki-kanal${num('channel')}-gun${num('gun')}.wav`
     a.click()
     URL.revokeObjectURL(a.href)
-    setStatus(`✔ ${a.download} indirildi (${(blob.size / 1024).toFixed(0)} KB). WhatsApp'tan sesli mesaj olarak da denenebilir.`)
+    setStatus(`${a.download} indirildi (${(blob.size / 1024).toFixed(0)} KB). WhatsApp'tan sesli mesaj olarak da denenebilir.`)
     addLog(raw, '.wav indirildi')
   } catch (e) {
     setStatus(`Hazırlanamadı: ${e instanceof Error ? e.message : String(e)}`, true)
@@ -240,7 +245,7 @@ $('#copy').addEventListener('click', async () => {
   const raw = currentPacket()
   if (!raw) return
   await navigator.clipboard.writeText(raw)
-  setStatus('📋 Paket kopyalandı. Telefonda "Paketi elle gir" kutusuna yapıştırılabilir.')
+  setStatus('Paket kopyalandı. Telefonda "Paketi elle gir" kutusuna yapıştırılabilir.')
 })
 
 $('#dice').addEventListener('click', () => {
