@@ -56,3 +56,12 @@ Ayrıntı: `docs/01-plan.md` bölüm 4.
 - ggwave yalnızca istemcide: `"use client"` + `await import("ggwave")`.
 - AI için API kredisi yok: varsayılan sağlayıcı Ollama (`OLLAMA_URL`, `OLLAMA_MODEL`).
 - Her kişi kendi klasöründe çalışsın. Ortak dosyalara (`shared/yanki/protocol.ts`, `src/lib/`, `components/ui`) dokunmadan önce ekibe haber verin.
+
+## Git akışı (zorunlu)
+`main`'e doğrudan push kapalı (ruleset). Her değişiklik kişisel branch + PR ile girer, onay gerekmez.
+- Branch adları: `mali`, `enes`, `eren` (gerekirse `eren-ses-testi` gibi). İlk seferde: `git checkout -b <ad>`.
+- İşe başlamadan önce: `git checkout <ad> && git pull origin main` (başkalarının bitmiş işini al).
+- İş bitince: `npm run build` → commit → `git push -u origin <ad>` → GitHub'da PR aç (başlıkta görev kodu, açıklamada `Closes #<issue no>`) → kendin **merge** et.
+- Sık merge edin (en az 1–2 saatte bir). Uzun yaşayan branch = büyük conflict.
+- Conflict çıkarsa: `git pull origin main`, işaretli yerleri birleştir, `npm run build`, commit, push. Emin değilsen sahibine sor.
+- `git push --force` kullanmayın.
