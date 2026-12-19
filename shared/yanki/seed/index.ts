@@ -3,3 +3,4 @@ export { buildDailyPlan, updateProgress } from "./plan";
 export { checkAnswer, diagnose } from "./diagnose";
 export { mathQuestion } from "./math";
 export type { Diagnosis, ErrorType, MathOp, Progress, Question, Subject } from "./types";
+export * from "./kazanimlar";
