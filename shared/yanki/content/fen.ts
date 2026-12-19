@@ -68,7 +68,7 @@ export const FEN_ITEMS: BankItem[] = [
   },
   {
     id: "fen-madde-buz",
-    skill: "F.4.4.1.1",
+    skill: "F.4.4.3.1",
     skillNo: 90,
     text: "Buz maddenin hangi hâlindedir?",
     answer: "Katı",
@@ -81,7 +81,7 @@ export const FEN_ITEMS: BankItem[] = [
   },
   {
     id: "fen-madde-sivi",
-    skill: "F.4.4.1.1",
+    skill: "F.4.4.3.1",
     skillNo: 90,
     text: "Aşağıdakilerden hangisi belirli bir şekle sahip değildir ve konulduğu kabın şeklini alır?",
     answer: "su",
@@ -94,7 +94,7 @@ export const FEN_ITEMS: BankItem[] = [
   },
   {
     id: "fen-elektrik-anahtar",
-    skill: "F.4.6.1.1",
+    skill: "F.4.7.1.1",
     skillNo: 91,
     text: "Basit bir elektrik devresinde anahtar açıkken ampul neden yanmaz?",
     answer: "Devre kapalı değildir, akım geçemez.",
@@ -172,7 +172,7 @@ export const FEN_ITEMS: BankItem[] = [
   },
   {
     id: "fen-devre-elemanlari",
-    skill: "F.4.6.1.1",
+    skill: "F.4.7.1.1",
     skillNo: 91,
     text: "Basit bir elektrik devresinde ampulü yakmak için hangileri gerekir?",
     answer: "Pil, ampul ve kablo",
