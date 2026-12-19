@@ -1,20 +1,10 @@
-import type { BankItem, BankSkill } from "./types";
-
-/** 4. sınıf Fen Bilimleri konu başlıkları. MEB kazanım kodlarıyla eşleştirme M3'te yapılacak (mebKodu eklenecek). */
-export const FEN_SKILLS: BankSkill[] = [
-  { id: "fen-yer-kabugu", no: 151, subject: "fen", title: "Yer kabuğu ve fosiller" },
-  { id: "fen-besinler", no: 152, subject: "fen", title: "Besinler ve dengeli beslenme" },
-  { id: "fen-kuvvet", no: 153, subject: "fen", title: "Kuvvet: itme, çekme, sürtünme" },
-  { id: "fen-madde", no: 154, subject: "fen", title: "Maddenin hâlleri" },
-  { id: "fen-isik-ses", no: 155, subject: "fen", title: "Işık ve ses" },
-  { id: "fen-elektrik", no: 156, subject: "fen", title: "Basit elektrik devreleri" },
-  { id: "fen-cevre", no: 157, subject: "fen", title: "İnsan ve çevre" },
-];
+import type { BankItem } from "./types";
 
 export const FEN_ITEMS: BankItem[] = [
   {
     id: "fen-yerkabugu-katman",
-    skill: "fen-yer-kabugu",
+    skill: "F.4.1.1.1",
+    skillNo: 80,
     text: "Dünya’nın üzerinde yaşadığımız, en dıştaki katmanına ne denir?",
     answer: "Yer kabuğu",
     explanation: "Üzerinde yaşadığımız en dış katmana yer kabuğu denir.",
@@ -26,7 +16,8 @@ export const FEN_ITEMS: BankItem[] = [
   },
   {
     id: "fen-fosil",
-    skill: "fen-yer-kabugu",
+    skill: "F.4.1.1.1",
+    skillNo: 80,
     text: "Milyonlarca yıl önce yaşamış canlıların kayaçlarda kalan izlerine ne denir?",
     answer: "Fosil",
     explanation: "Eski canlıların taşlaşmış kalıntı ve izlerine fosil denir.",
@@ -38,7 +29,8 @@ export const FEN_ITEMS: BankItem[] = [
   },
   {
     id: "fen-besin-sut",
-    skill: "fen-besinler",
+    skill: "F.4.1.2.1",
+    skillNo: 81,
     text: "Kemik ve dişlerimizin sağlıklı gelişmesi için hangi besin daha yararlıdır?",
     answer: "Süt",
     explanation: "Süt, kemik ve dişler için gerekli kalsiyum bakımından zengindir.",
@@ -50,7 +42,8 @@ export const FEN_ITEMS: BankItem[] = [
   },
   {
     id: "fen-besin-dengeli",
-    skill: "fen-besinler",
+    skill: "F.4.1.2.1",
+    skillNo: 81,
     text: "Dengeli beslenmek için ne yapmalıyız?",
     answer: "Her besin grubundan yeterli ve çeşitli yemeliyiz.",
     explanation: "Vücudumuz her besinden farklı bir şey alır. Çeşitli beslenmek gerekir.",
@@ -62,7 +55,8 @@ export const FEN_ITEMS: BankItem[] = [
   },
   {
     id: "fen-kuvvet-cekme",
-    skill: "fen-kuvvet",
+    skill: "F.4.2.1.1",
+    skillNo: 82,
     text: "Çekmeceyi açmak için çekmeceye hangi kuvveti uygularız?",
     answer: "Çekme",
     explanation: "Çekmeceyi kendimize doğru çekerek açarız.",
@@ -74,7 +68,8 @@ export const FEN_ITEMS: BankItem[] = [
   },
   {
     id: "fen-kuvvet-surtunme",
-    skill: "fen-kuvvet",
+    skill: "F.4.2.2.1",
+    skillNo: 83,
     text: "Yerde yuvarlanan bir top bir süre sonra yavaşlayıp durur. Bunun nedeni nedir?",
     answer: "Sürtünme kuvveti",
     explanation: "Top ile zemin arasındaki sürtünme topu yavaşlatır.",
@@ -86,7 +81,8 @@ export const FEN_ITEMS: BankItem[] = [
   },
   {
     id: "fen-madde-buz",
-    skill: "fen-madde",
+    skill: "F.4.3.1.1",
+    skillNo: 84,
     text: "Buz maddenin hangi hâlindedir?",
     answer: "Katı",
     explanation: "Buz katıdır; ısınınca erir ve sıvı su olur.",
@@ -98,7 +94,8 @@ export const FEN_ITEMS: BankItem[] = [
   },
   {
     id: "fen-madde-sivi",
-    skill: "fen-madde",
+    skill: "F.4.3.1.1",
+    skillNo: 84,
     text: "Aşağıdakilerden hangisi belirli bir şekle sahip değildir ve konulduğu kabın şeklini alır?",
     answer: "su",
     explanation: "Sıvılar konuldukları kabın şeklini alır.",
@@ -110,7 +107,8 @@ export const FEN_ITEMS: BankItem[] = [
   },
   {
     id: "fen-isik-kaynak",
-    skill: "fen-isik-ses",
+    skill: "F.4.4.1.1",
+    skillNo: 86,
     text: "Aşağıdakilerden hangisi kendi ışığını yayan bir ışık kaynağıdır?",
     answer: "Güneş",
     explanation: "Güneş kendi ışığını yayar; Ay ve ayna ise ışığı yansıtır.",
@@ -122,7 +120,8 @@ export const FEN_ITEMS: BankItem[] = [
   },
   {
     id: "fen-ses-yayilma",
-    skill: "fen-isik-ses",
+    skill: "F.4.4.2.1",
+    skillNo: 87,
     text: "Ses yayılabilmek için neye ihtiyaç duyar?",
     answer: "Hava, su gibi bir madde",
     explanation: "Ses, maddeler içinde yayılır. Maddenin olmadığı boşlukta yayılamaz.",
@@ -134,7 +133,8 @@ export const FEN_ITEMS: BankItem[] = [
   },
   {
     id: "fen-elektrik-anahtar",
-    skill: "fen-elektrik",
+    skill: "F.4.6.1.1",
+    skillNo: 89,
     text: "Basit bir elektrik devresinde anahtar açıkken ampul neden yanmaz?",
     answer: "Devre kapalı değildir, akım geçemez.",
     explanation: "Ampulün yanması için devrenin kapalı olması gerekir.",
@@ -146,7 +146,8 @@ export const FEN_ITEMS: BankItem[] = [
   },
   {
     id: "fen-elektrik-iletken",
-    skill: "fen-elektrik",
+    skill: "F.4.6.1.1",
+    skillNo: 89,
     text: "Aşağıdakilerden hangisi elektriği iyi iletir?",
     answer: "Bakır tel",
     explanation: "Bakır gibi metaller elektriği iyi iletir.",
@@ -158,7 +159,8 @@ export const FEN_ITEMS: BankItem[] = [
   },
   {
     id: "fen-cevre-geri-donusum",
-    skill: "fen-cevre",
+    skill: "F.4.5.1.1",
+    skillNo: 88,
     text: "Cam, kâğıt ve plastik atıklar için en doğru davranış hangisidir?",
     answer: "Geri dönüşüm kutusuna atmak",
     explanation: "Geri dönüşüm, doğayı korur ve kaynakları tasarruflu kullanmamızı sağlar.",

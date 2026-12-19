@@ -1,17 +1,10 @@
-import type { BankItem, BankSkill } from "./types";
-
-/** 4. sınıf Türkçe konu başlıkları. MEB kazanım kodlarıyla eşleştirme M3'te yapılacak (mebKodu eklenecek). */
-export const TURKCE_SKILLS: BankSkill[] = [
-  { id: "turkce-sozcuk-anlami", no: 101, subject: "turkce", title: "Eş anlamlı, zıt anlamlı sözcükler, deyim ve atasözü" },
-  { id: "turkce-dil-bilgisi", no: 102, subject: "turkce", title: "Sözcük türleri, hece, kök ve ek" },
-  { id: "turkce-yazim-noktalama", no: 103, subject: "turkce", title: "Yazım kuralları ve noktalama işaretleri" },
-  { id: "turkce-okuma-anlama", no: 104, subject: "turkce", title: "Okuduğunu anlama" },
-];
+import type { BankItem } from "./types";
 
 export const TURKCE_ITEMS: BankItem[] = [
   {
     id: "tr-zit-sicak",
-    skill: "turkce-sozcuk-anlami",
+    skill: "T.4.3.5",
+    skillNo: 43,
     text: "“Sıcak” sözcüğünün zıt (karşıt) anlamlısı hangisidir?",
     answer: "soğuk",
     explanation: "Sıcağın tam karşıtı soğuktur.",
@@ -23,7 +16,8 @@ export const TURKCE_ITEMS: BankItem[] = [
   },
   {
     id: "tr-es-cesur",
-    skill: "turkce-sozcuk-anlami",
+    skill: "T.4.3.5",
+    skillNo: 43,
     text: "“Cesur” sözcüğünün eş (aynı) anlamlısı hangisidir?",
     answer: "yürekli",
     explanation: "Cesur ile yürekli aynı anlama gelir.",
@@ -35,7 +29,8 @@ export const TURKCE_ITEMS: BankItem[] = [
   },
   {
     id: "tr-atasozu-damla",
-    skill: "turkce-sozcuk-anlami",
+    skill: "T.4.3.8",
+    skillNo: 44,
     text: "“Damlaya damlaya göl olur.” atasözünün anlamı hangisidir?",
     answer: "Az az biriktirilen şeyler zamanla çok olur.",
     explanation: "Küçük şeyler biriktikçe büyük bir şey olur.",
@@ -47,7 +42,8 @@ export const TURKCE_ITEMS: BankItem[] = [
   },
   {
     id: "tr-deyim-goz",
-    skill: "turkce-sozcuk-anlami",
+    skill: "T.4.3.8",
+    skillNo: 44,
     text: "“Gözü gibi bakmak” deyimi ne anlama gelir?",
     answer: "Çok özenle korumak",
     explanation: "Gözü gibi bakmak, bir şeyi çok değerli bilip özenle korumaktır.",
@@ -59,7 +55,8 @@ export const TURKCE_ITEMS: BankItem[] = [
   },
   {
     id: "tr-hece-kelebek",
-    skill: "turkce-dil-bilgisi",
+    skill: "T.4.4.9",
+    skillNo: 49,
     text: "“Kelebek” sözcüğü kaç heceden oluşur?",
     answer: "3",
     explanation: "ke-le-bek: üç hece.",
@@ -71,7 +68,8 @@ export const TURKCE_ITEMS: BankItem[] = [
   },
   {
     id: "tr-fiil-ece",
-    skill: "turkce-dil-bilgisi",
+    skill: "T.4.4.10",
+    skillNo: 50,
     text: "“Ece kitabını masaya koydu.” cümlesinde fiil (eylem) hangisidir?",
     answer: "koydu",
     explanation: "Koydu, yapılan işi bildirir; bu yüzden fiildir.",
@@ -83,7 +81,8 @@ export const TURKCE_ITEMS: BankItem[] = [
   },
   {
     id: "tr-sifat-balon",
-    skill: "turkce-dil-bilgisi",
+    skill: "T.4.4.10",
+    skillNo: 50,
     text: "“Kırmızı balon uçtu.” cümlesinde sıfat (niteleyen sözcük) hangisidir?",
     answer: "kırmızı",
     explanation: "Kırmızı, balonun nasıl olduğunu anlatır; bu yüzden sıfattır.",
@@ -95,7 +94,8 @@ export const TURKCE_ITEMS: BankItem[] = [
   },
   {
     id: "tr-cogul-kitap",
-    skill: "turkce-dil-bilgisi",
+    skill: "T.4.4.10",
+    skillNo: 50,
     text: "“Kitap” sözcüğünün çoğul (birden fazla) hâli hangisidir?",
     answer: "kitaplar",
     explanation: "Çoğul eki -lar/-ler’dir. Kitap sözcüğünün son ünlüsü a olduğu için -lar gelir.",
@@ -107,7 +107,8 @@ export const TURKCE_ITEMS: BankItem[] = [
   },
   {
     id: "tr-kok-gozluk",
-    skill: "turkce-dil-bilgisi",
+    skill: "T.4.4.10",
+    skillNo: 50,
     text: "“Gözlük” sözcüğünün kökü hangisidir?",
     answer: "göz",
     explanation: "Gözlük = göz + -lük. Kök, anlamlı en küçük parçadır.",
@@ -119,7 +120,8 @@ export const TURKCE_ITEMS: BankItem[] = [
   },
   {
     id: "tr-yazim-yanlis",
-    skill: "turkce-yazim-noktalama",
+    skill: "T.4.4.9",
+    skillNo: 49,
     text: "Aşağıdakilerden hangisi doğru yazılmıştır?",
     answer: "yanlış",
     explanation: "Doğru yazılış “yanlış”tır.",
@@ -131,7 +133,8 @@ export const TURKCE_ITEMS: BankItem[] = [
   },
   {
     id: "tr-noktalama-soru",
-    skill: "turkce-yazim-noktalama",
+    skill: "T.4.4.2",
+    skillNo: 48,
     text: "“Yarın bize gelecek misin” cümlesinin sonuna hangi işaret konur?",
     answer: "?",
     explanation: "Soru bildiren cümlenin sonuna soru işareti (?) konur.",
@@ -143,7 +146,8 @@ export const TURKCE_ITEMS: BankItem[] = [
   },
   {
     id: "tr-noktalama-nokta",
-    skill: "turkce-yazim-noktalama",
+    skill: "T.4.4.2",
+    skillNo: 48,
     text: "“Ali okula gitti” cümlesinin sonuna hangi işaret konur?",
     answer: ".",
     explanation: "Bir olayı bildiren cümlenin sonuna nokta (.) konur.",
@@ -155,7 +159,8 @@ export const TURKCE_ITEMS: BankItem[] = [
   },
   {
     id: "tr-okuma-ali",
-    skill: "turkce-okuma-anlama",
+    skill: "T.4.3.14",
+    skillNo: 45,
     text: "Ali sabah erken kalktı. Elini yüzünü yıkadı, kahvaltı yaptı ve okula gitti.\nAli kahvaltıdan sonra ne yaptı?",
     answer: "Okula gitti.",
     explanation: "Metinde kahvaltıdan sonra Ali’nin okula gittiği yazıyor.",
@@ -167,7 +172,8 @@ export const TURKCE_ITEMS: BankItem[] = [
   },
   {
     id: "tr-okuma-sira",
-    skill: "turkce-okuma-anlama",
+    skill: "T.4.4.9",
+    skillNo: 49,
     text: "Aşağıdaki sözcüklerden hangisi alfabe sırasına göre en başta gelir?",
     answer: "armut",
     explanation: "Alfabede a harfi diğer harflerden önce gelir.",
