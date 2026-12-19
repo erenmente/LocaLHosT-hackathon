@@ -2,10 +2,12 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { encodePacket, encodePacketLong, TEMPLATES, validateParams, type Packet } from "@shared/yanki/protocol";
+import { createLessonPacket, LESSONS } from "@shared/yanki/lessons";
 import { buildDailyPlan, type Question, type Subject } from "@shared/yanki/seed";
 import { Alert, Badge, Button, Input, Label, Select, Textarea } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { playPacket } from "./broadcast";
+import { LessonPreview, ModeSwitch, type Mode } from "./lesson-parts";
 
 /** Formdaki alanlar. Değerler metin olarak tutulur, böylece kutu geçici olarak boş kalabilir. */
 type FormKey = "kanal" | "seq" | "kutuphane" | "sinif" | "gun" | "zorluk" | "mat" | "turkce" | "fen" | "odak" | "tohum";
@@ -117,6 +119,12 @@ export function PlanStudio() {
   // Paket biçimi: kısa (12 karakter, varsayılan) ya da eski uzun Y1 (34 karakter). Öğrenci uygulaması ikisini de açar.
   const [longFormat, setLongFormat] = useState(false);
 
+  // Kesir dersi (T paketi): konu notları + o konunun alıştırmaları
+  const [mode, setMode] = useState<Mode>("plan");
+  const [lessonNo, setLessonNo] = useState<number>(LESSONS[0]?.no ?? 12);
+  const [lessonCount, setLessonCount] = useState("5");
+  const lesson = LESSONS.find((l) => l.no === lessonNo) ?? LESSONS[0];
+
   // Tarayıcıya özgü değerler (bugünün günü, rastgele tohum, kayıtlı kanal/paket no) yalnızca istemcide
   useEffect(() => {
     let savedLog: LogEntry[] = [];
@@ -149,21 +157,41 @@ export function PlanStudio() {
   const error = useMemo(() => {
     if (!inRange(form.kanal, 0, 255)) return "Kanal 0–255 arasında olmalı.";
     if (!inRange(form.seq, 0, 255)) return "Paket no 0–255 arasında olmalı.";
+    if (mode === "ders") {
+      if (!inRange(lessonCount, 1, 20)) return "Alıştırma sayısı 1–20 arasında olmalı.";
+      if (!inRange(form.tohum, 0, 65535)) return "Soru tohumu 0–65535 arasında olmalı.";
+      return null;
+    }
     if (!inRange(form.mat, 0, 20)) return "Matematik soru sayısı 0–20 arasında olmalı.";
     if (!inRange(form.turkce, 0, 20)) return "Türkçe soru sayısı 0–20 arasında olmalı.";
     if (!inRange(form.fen, 0, 20)) return "Fen soru sayısı 0–20 arasında olmalı.";
     if (!inRange(form.gun, 1, 366)) return "Gün no 1–366 arasında olmalı.";
     if (!inRange(form.tohum, 0, 65535)) return "Soru tohumu 0–65535 arasında olmalı.";
     return validateParams("G", params);
-  }, [form, params]);
+  }, [form, params, mode, lessonCount]);
 
-  const planKey = JSON.stringify([form.kanal, params, longFormat]);
+  const planKey = JSON.stringify(
+    mode === "plan" ? [mode, form.kanal, params, longFormat] : [mode, form.kanal, lesson.no, lessonCount, form.tohum, longFormat],
+  );
   const packet: Packet | null = useMemo(() => {
     if (error) return null;
-    const seq = toInt(form.seq);
-    const changed = lastSent !== null && lastSent.seq === seq && lastSent.plan !== planKey;
-    return { channel: toInt(form.kanal), seq: changed ? (seq + 1) % 256 : seq, template: "G", params };
-  }, [error, form.kanal, form.seq, params, lastSent, planKey]);
+    const channel = toInt(form.kanal);
+    const formSeq = toInt(form.seq);
+    const changed = lastSent !== null && lastSent.seq === formSeq && lastSent.plan !== planKey;
+    const seq = changed ? (formSeq + 1) % 256 : formSeq;
+    if (mode === "plan") return { channel, seq, template: "G", params };
+    try {
+      return createLessonPacket({
+        channel,
+        seq,
+        lessonNo: lesson.no,
+        questionCount: toInt(lessonCount),
+        seed: toInt(form.tohum),
+      });
+    } catch {
+      return null;
+    }
+  }, [error, form.kanal, form.seq, form.tohum, params, lastSent, planKey, mode, lesson, lessonCount]);
   const packetText = useMemo(
     () => (packet ? (longFormat ? encodePacketLong(packet) : encodePacket(packet)) : ""),
     [packet, longFormat],
@@ -298,6 +326,83 @@ export function PlanStudio() {
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
       <div className="space-y-6">
+        <ModeSwitch mode={mode} onChange={setMode} />
+
+        {mode === "ders" && (
+          <Panel>
+            <StepTitle n={1}>Dersi seç</StepTitle>
+            <p className="mb-4 text-subtle">
+              Telefon önce konu notlarını gösterir, öğrenci okuyunca o konunun alıştırmalarına geçer. Notlar ve sorular
+              telefonda hazır; ses yalnızca hangi dersin açılacağını taşır.
+            </p>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {LESSONS.map((l) => (
+                <button
+                  key={l.no}
+                  type="button"
+                  onClick={() => setLessonNo(l.no)}
+                  aria-pressed={l.no === lesson.no}
+                  className={cn(
+                    "rounded-2xl border-2 p-4 text-left transition focus-visible:outline-3 focus-visible:outline-sun",
+                    l.no === lesson.no ? "border-brand bg-brand-soft" : "border-line bg-white hover:border-brand/40",
+                  )}
+                >
+                  <span className="block text-sm font-medium text-subtle">{l.skill}</span>
+                  <span className="mt-1 block text-lg font-semibold leading-snug text-brand-deep">{l.title}</span>
+                </button>
+              ))}
+            </div>
+            <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+              <div>
+                <Label htmlFor="f-ders-soru">Alıştırma sayısı</Label>
+                <Input
+                  id="f-ders-soru"
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  max={20}
+                  value={lessonCount}
+                  onChange={(e) => setLessonCount(e.target.value)}
+                  aria-invalid={!inRange(lessonCount, 1, 20)}
+                  className={cn(FIELD, "tabular-nums", !inRange(lessonCount, 1, 20) && "border-red-500 bg-red-50")}
+                />
+              </div>
+              {numberField("kanal", "Kanal (sınıf no)", 0, 255)}
+              <div className="col-span-2 sm:col-span-1">
+                <Label htmlFor="f-ders-tohum">Soru tohumu</Label>
+                <div className="flex gap-2">
+                  <Input
+                    id="f-ders-tohum"
+                    type="number"
+                    min={0}
+                    max={65535}
+                    value={form.tohum}
+                    onChange={(e) => setField("tohum", e.target.value)}
+                    aria-invalid={!inRange(form.tohum, 0, 65535)}
+                    className={cn(FIELD, "min-w-0 tabular-nums", !inRange(form.tohum, 0, 65535) && "border-red-500 bg-red-50")}
+                  />
+                  <Button
+                    variant="secondary"
+                    onClick={() => setField("tohum", String(randomSeed()))}
+                    title="Aynı dersle farklı alıştırmalar"
+                    aria-label="Yeni tohum"
+                    className={cn(SECONDARY, "shrink-0 px-3 text-lg")}
+                  >
+                    ↻
+                  </Button>
+                </div>
+              </div>
+            </div>
+            {error && ready && (
+              <Alert tone="danger" className="mt-4 text-base">
+                {error}
+              </Alert>
+            )}
+          </Panel>
+        )}
+
+        {mode === "plan" && (
+          <>
         {/* 1. Yapay zekâya sor */}
         <Panel>
           <StepTitle n={1} hint="isteğe bağlı">
@@ -447,6 +552,8 @@ export function PlanStudio() {
             </Alert>
           )}
         </Panel>
+          </>
+        )}
 
         <Panel>
           <h2 className="mb-2 text-lg font-bold text-brand-deep">Son yayınlar</h2>
@@ -478,7 +585,7 @@ export function PlanStudio() {
         <section className="overflow-hidden rounded-[20px] bg-brand-deep p-6 text-white">
           <h2 className="mb-4 flex items-center gap-3 text-xl font-bold">
             <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-sun text-base font-bold text-brand-deep">
-              3
+              {mode === "ders" ? 2 : 3}
             </span>
             Sesle yayınla
           </h2>
@@ -486,11 +593,13 @@ export function PlanStudio() {
           <div className="mb-4 flex items-center gap-5">
             <Speaker live={publishing} />
             <p className="min-w-0 flex-1 text-lg text-white/85">
-              {packet
+              {packet && mode === "ders"
+                ? `Kesir dersi: ${lesson.title}. ${lesson.notes.length} not, ${questions.length} alıştırma. Kanal ${packet.channel}, paket no ${packet.seq}.`
+                : packet
                 ? `${questions.length} soru, ${zorlukLabel?.toLocaleLowerCase("tr-TR")}${
                     form.odak !== "0" && odakLabel ? `, odak ${odakLabel.toLocaleLowerCase("tr-TR")}` : ""
                   }. Kanal ${packet.channel}, paket no ${packet.seq}.`
-                : "Plan hazır olunca paket burada görünür."}
+                : `${mode === "ders" ? "Ders" : "Plan"} hazır olunca paket burada görünür.`}
             </p>
           </div>
           {!ready ? (
@@ -498,7 +607,7 @@ export function PlanStudio() {
           ) : packetText ? (
             <PacketChars text={packetText} />
           ) : (
-            <p className="text-xl font-semibold text-sun">Plan geçersiz. Soldaki kırmızı alanı düzeltin.</p>
+            <p className="text-xl font-semibold text-sun">{mode === "ders" ? "Ders" : "Plan"} geçersiz. Soldaki kırmızı alanı düzeltin.</p>
           )}
 
           <div className="mt-6 flex flex-wrap items-center gap-3">
@@ -527,9 +636,9 @@ export function PlanStudio() {
             {publishing
               ? "Paket hoparlörden 3 kez çalınıyor. Telefonlar hoparlörü duyacak kadar yakın olsun."
               : isSent && published.mode === "ggwave"
-                ? "Yayınlandı. Dinleyen telefonlar planı açmış olmalı. Geç kalanlar için tekrar yayınlayabilirsiniz."
+                ? `Yayınlandı. Dinleyen telefonlar ${mode === "ders" ? "dersi" : "planı"} açmış olmalı. Geç kalanlar için tekrar yayınlayabilirsiniz.`
                 : packet && published && !isSent && published.mode === "ggwave"
-                  ? "Plan değişti. Yeni paket henüz yayınlanmadı."
+                  ? `${mode === "ders" ? "Ders" : "Plan"} değişti. Yeni paket henüz yayınlanmadı.`
                   : "Paket hoparlörden 3 kez çalınır. Kayıt alıp radyodan da yayınlayabilirsiniz."}
           </p>
 
@@ -543,6 +652,9 @@ export function PlanStudio() {
           )}
         </section>
 
+        {mode === "ders" && <LessonPreview notes={lesson.notes} questions={questions} />}
+
+        {mode === "plan" && (
         <Panel>
           <h2 className="mb-1 text-lg font-bold text-brand-deep">Öğrencinin göreceği sorular</h2>
           <p className="mb-4 text-sm text-subtle">Telefon aynı soruları kendisi üretir. İşaretli seçenek doğru cevaptır.</p>
@@ -582,6 +694,7 @@ export function PlanStudio() {
             </>
           )}
         </Panel>
+        )}
       </div>
     </div>
   );
@@ -602,7 +715,7 @@ const SUBJECT_TONE: Record<Subject, { box: string; text: string; tabOn: string }
   fen: { box: "border-fen/30 bg-fen-soft", text: "text-fen", tabOn: "border-fen bg-fen-soft text-fen" },
 };
 
-function Panel({ children }: { children: React.ReactNode }) {
+export function Panel({ children }: { children: React.ReactNode }) {
   return <section className="rounded-[20px] border-2 border-line bg-white p-6">{children}</section>;
 }
 
@@ -680,7 +793,7 @@ function PacketChars({ text }: { text: string }) {
   );
 }
 
-function QuestionItem({ q, n }: { q: Question; n: number }) {
+export function QuestionItem({ q, n }: { q: Question; n: number }) {
   return (
     <li className="rounded-2xl bg-muted px-4 py-3">
       <div className="flex gap-2">

@@ -5,3 +5,4 @@ export { mathQuestion } from "./math";
 export type { Diagnosis, ErrorType, MathOp, Progress, Question, Subject } from "./types";
 export * from "./kazanimlar";
 export * as olcme from "./olcme";
+export { buildLesson } from "./lesson";

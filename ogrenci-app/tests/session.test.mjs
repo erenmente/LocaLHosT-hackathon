@@ -172,3 +172,19 @@ test("G olmayan paket boş oturum açar", () => {
   assert.equal(currentQuestion(s), null);
   assert.deepEqual(summary(s), { total: 0, correct: 0, bySubject: { mat: { correct: 0, total: 0 }, turkce: { correct: 0, total: 0 }, fen: { correct: 0, total: 0 } } });
 });
+
+test("T paketi (kesir dersi) önce notları, sonra o konunun alıştırmalarını verir", async () => {
+  const { createLessonPacket } = await import("@shared/yanki/lessons");
+  const { encodePacket } = await import("@shared/yanki/protocol");
+  const { buildLesson } = await import("@shared/yanki/seed");
+  const lessonPacket = createLessonPacket({ channel: 7, seq: 3, lessonNo: 12, questionCount: 5, seed: 42 });
+  const raw = encodePacket(lessonPacket);
+  const lesson = buildLesson(raw, 7);
+  assert.ok(lesson, "ders açılmalı");
+  assert.equal(lesson.steps[0].content.kind, "notes");
+  const s = startSession(decodePacket(raw).packet, raw, {}, { title: lesson.title, notes: [...lesson.steps[0].content.notes] });
+  assert.equal(s.questions.length, 5);
+  assert.ok(s.questions.every((q) => q.subject === "mat" && q.skill === "M.4.1.6.1"));
+  assert.ok(s.lesson && s.lesson.notes.length > 0);
+  assert.equal(buildLesson(raw, 8), null, "başka kanalın dersi açılmaz");
+});
