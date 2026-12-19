@@ -16,8 +16,8 @@ const { ureticiler } = await import("./kesirler.ts");
 const { decodePacket, encodePacket } = await import("../protocol.ts");
 
 const packet = (p = {}) => {
-  const v = { gun: 12, zorluk: 2, mat: 10, odak: 3, tohum: 8492, ...p };
-  return { channel: 7, seq: 1, template: "G", params: [1, 4, v.gun, v.zorluk, v.mat, 5, 5, v.odak, v.tohum] };
+  const v = { sinif: 4, gun: 12, zorluk: 2, mat: 10, odak: 3, tohum: 8492, ...p };
+  return { channel: 7, seq: 1, template: "G", params: [1, v.sinif, v.gun, v.zorluk, v.mat, 5, 5, v.odak, v.tohum] };
 };
 const mathOf = (plan) => plan.filter((q) => q.subject === "mat");
 const type = (op, a, b, given) => diagnose(mathQuestion(op, a, b), String(given))?.errorType ?? null;
@@ -79,6 +79,23 @@ test("demo paketinin ilk sorusu 35 + 27 (üreteç değişirse yeni tohum seçilm
   assert.equal(buildDailyPlan(demo.packet)[0].text, "35 + 27 = ?");
 });
 
+test("sınıf: alt sınıfta sayılar küçülür, üst sınıfta büyür, soru sayısı değişmez", () => {
+  const average = (sinif, zorluk, odak) => {
+    let sum = 0;
+    for (let tohum = 0; tohum < 100; tohum++) {
+      const plan = mathOf(buildDailyPlan(packet({ sinif, zorluk, odak, tohum })));
+      assert.equal(plan.length, 10);
+      const ops = plan.filter((q) => q.math);
+      sum += ops.reduce((s, q) => s + Math.max(q.math.a, q.math.b), 0) / ops.length;
+    }
+    return sum / 100;
+  };
+  for (let odak = 0; odak <= 4; odak++) {
+    for (const zorluk of [1, 2, 3]) assert.ok(average(3, zorluk, odak) < average(4, zorluk, odak), `3. sınıf ${zorluk} ${odak}`);
+    for (const zorluk of [1, 2]) assert.ok(average(5, zorluk, odak) > average(4, zorluk, odak), `5. sınıf ${zorluk} ${odak}`);
+  }
+});
+
 test("odak: soruların yarısı çarpma", () => {
   assert.equal(buildDailyPlan(packet()).filter((q) => q.math?.op === "carp").length, 5);
 });
@@ -109,7 +126,8 @@ test("toplu kontrol: üretilen her soru doğru, sınırlar içinde ve tekrarsız
   let diagnosed = 0;
   for (let i = 0; i < 1500; i++) {
     const zorluk = (i % 3) + 1;
-    const plan = mathOf(buildDailyPlan(packet({ gun: (i % 366) + 1, zorluk, mat: 20, odak: i % 5, tohum: i * 43 })));
+    const sinif = (i % 8) + 1;
+    const plan = mathOf(buildDailyPlan(packet({ sinif, gun: (i % 366) + 1, zorluk, mat: 20, odak: i % 5, tohum: i * 43 })));
     assert.equal(plan.length, 20);
     assert.equal(new Set(plan.map((q) => q.id)).size, 20, "planda tekrar var");
     for (const q of plan.filter((x) => x.math)) {
@@ -195,4 +213,18 @@ test("kesirler: her kazanımda 1000 soru, tek doğru seçenek ve her yanlışa i
       }
     }
   }
+});
+
+test("öğretmen cümlesi forma çevrilir, model bozuk veri verse de form protokole uyar", async () => {
+  const { toPlanForm } = await import("../content/plan-istemi.ts");
+  const { aciklama, ...form } = toPlanForm("on matematik beş fen sorusu, çıkarma ağırlıklı", { odak: "toplama", zorluk: "kolay" });
+  assert.deepEqual(form, { sinif: 4, zorluk: 1, mat: 10, turkce: 0, fen: 5, odak: 2 });
+  assert.match(aciklama, /10 matematik, 5 fen.*çıkarma/);
+  const broken = [null, "x", [], { odak: 9, zorluk: "uzman" }];
+  for (const text of ["", "0 soru", "99 matematik 99 fen", "sadece fen", "matematik yok, fen yok, türkçe yok"])
+    for (const model of broken) {
+      const p = toPlanForm(text, model);
+      const params = [1, p.sinif, 1, p.zorluk, p.mat, p.turkce, p.fen, p.odak, 1];
+      assert.ok(decodePacket(encodePacket({ channel: 7, seq: 1, template: "G", params })).ok, text);
+    }
 });

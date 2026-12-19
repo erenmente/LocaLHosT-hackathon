@@ -1,0 +1,633 @@
+:root {
+  --brand: #0f766e;
+  --brand-dark: #115e59;
+  --brand-soft: #ccfbf1;
+  --bg: #f5f5f4;
+  --card: #ffffff;
+  --text: #1c1917;
+  --muted: #57534e;
+  --border: #d6d3d1;
+  --error: #b91c1c;
+  --ok: #166534;
+  --ok-soft: #dcfce7;
+  --warn: #92400e;
+  --warn-soft: #fef3c7;
+  --mat: #1d4ed8;
+  --turkce: #be123c;
+  --fen: #15803d;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  color: var(--text);
+  background: var(--bg);
+  font-size: 18px; /* çocuklar için büyük yazı */
+  line-height: 1.4;
+  -webkit-tap-highlight-color: transparent;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+  overflow-x: hidden;
+}
+
+p {
+  margin: 0;
+}
+
+.app {
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 12px 16px 24px;
+  display: grid;
+  gap: 14px;
+}
+
+/* Üst çubuk */
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+h1 {
+  margin: 0;
+  color: var(--brand);
+  font-size: 1.8rem;
+  letter-spacing: 0.04em;
+}
+
+h2 {
+  margin: 0;
+  font-size: 1.3rem;
+}
+
+.header-channel {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.icon-button {
+  width: 52px;
+  min-height: 52px;
+  margin: 0;
+  padding: 0;
+  font-size: 1.6rem;
+  background: var(--card);
+  color: var(--text);
+  border: 2px solid var(--border);
+}
+
+/* Genel */
+.card {
+  background: var(--card);
+  border-radius: 18px;
+  padding: 18px 16px;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.08);
+  min-width: 0;
+}
+
+.stack {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.center {
+  text-align: center;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.small {
+  font-size: 0.85rem;
+}
+
+.label {
+  font-weight: 600;
+}
+
+.hero-icon {
+  font-size: 3rem;
+  text-align: center;
+  line-height: 1;
+}
+
+.error {
+  color: var(--error);
+  font-weight: 600;
+}
+
+.status {
+  font-weight: 600;
+  color: var(--brand-dark);
+}
+
+/* Düğmeler: en az 52px dokunma hedefi */
+button {
+  width: 100%;
+  min-height: 52px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--brand);
+  color: white;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+button:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+button:focus-visible,
+input:focus-visible,
+summary:focus-visible {
+  outline: 3px solid #f59e0b;
+  outline-offset: 2px;
+}
+
+button.big {
+  min-height: 60px;
+  font-size: 1.2rem;
+}
+
+button.secondary {
+  background: var(--card);
+  color: var(--brand-dark);
+  border: 2px solid var(--brand);
+}
+
+button.danger {
+  background: var(--error);
+}
+
+.listen-button {
+  min-height: 120px;
+  font-size: 1.4rem;
+  border-radius: 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  box-shadow: 0 6px 16px rgb(15 118 110 / 0.35);
+}
+
+.listen-button > span {
+  font-size: 2.4rem;
+}
+
+.listen-pulse {
+  font-size: 3rem;
+  text-align: center;
+  animation: pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.15);
+    opacity: 0.7;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .listen-pulse {
+    animation: none;
+  }
+}
+
+/* Girişler */
+input {
+  width: 100%;
+  min-height: 52px;
+  padding: 0 14px;
+  border: 2px solid var(--border);
+  border-radius: 14px;
+  font: inherit;
+  background: white;
+  color: var(--text);
+  min-width: 0;
+}
+
+.big-input {
+  min-height: 64px;
+  font-size: 1.8rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.mono-input {
+  font-family: ui-monospace, monospace;
+  font-size: 0.85rem;
+}
+
+/* Ses seviyesi çubuğu */
+.meter {
+  height: 22px;
+  border-radius: 11px;
+  background: #e7e5e4;
+  overflow: hidden;
+}
+
+.meter > div {
+  height: 100%;
+  background: var(--brand);
+  transition: width 60ms linear;
+}
+
+/* Elle giriş kutusu (katlanır) */
+.manual summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  font-weight: 700;
+  color: var(--brand-dark);
+  cursor: pointer;
+}
+
+.manual summary::-webkit-details-marker {
+  display: none;
+}
+
+.manual summary::after {
+  content: '＋';
+  margin-left: auto;
+  font-size: 1.3rem;
+}
+
+.manual[open] summary::after {
+  content: '－';
+}
+
+.manual[open] summary {
+  margin-bottom: 8px;
+}
+
+/* Bildirim şeritleri */
+.banner {
+  border-radius: 14px;
+  padding: 12px 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.banner-info {
+  background: var(--brand-soft);
+  color: var(--brand-dark);
+}
+
+.banner-ok {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+
+.banner-warn {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+
+.banner-hint {
+  background: #fefce8;
+  color: #713f12;
+  border: 2px dashed #facc15;
+}
+
+/* Plan ve gün sonu listesi */
+.plan-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.plan-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #fafaf9;
+  border-left: 6px solid var(--border);
+  text-align: left;
+}
+
+.plan-mat {
+  border-left-color: var(--mat);
+}
+.plan-turkce {
+  border-left-color: var(--turkce);
+}
+.plan-fen {
+  border-left-color: var(--fen);
+}
+.plan-review {
+  border-left-color: #f59e0b;
+}
+
+.score {
+  font-size: 1.4rem;
+}
+
+.score strong {
+  font-size: 2.6rem;
+  color: var(--brand);
+}
+
+.encourage {
+  font-weight: 700;
+  font-size: 1.1rem;
+  flex: 1;
+  text-align: left;
+}
+
+/* Soru ekranı */
+.progress-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.progress-text {
+  font-weight: 700;
+  min-width: 3.5em;
+}
+
+.progress {
+  flex: 1;
+  height: 12px;
+  border-radius: 6px;
+  background: #e7e5e4;
+  overflow: hidden;
+}
+
+.progress > div {
+  height: 100%;
+  background: var(--brand);
+  transition: width 200ms ease;
+}
+
+.question-tags {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.spacer {
+  flex: 1;
+}
+
+.badge,
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.badge {
+  color: white;
+}
+
+.badge-mat {
+  background: var(--mat);
+}
+.badge-turkce {
+  background: var(--turkce);
+}
+.badge-fen {
+  background: var(--fen);
+}
+
+.tag-review {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+
+.tag-step {
+  background: #fef9c3;
+  color: #713f12;
+}
+
+.speak-button {
+  width: 52px;
+  min-height: 52px;
+  padding: 0;
+  font-size: 1.5rem;
+  background: var(--brand-soft);
+  color: var(--brand-dark);
+  border-radius: 50%;
+}
+
+.question-text {
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.question-long {
+  font-size: 1.2rem;
+}
+
+.choices {
+  display: grid;
+  gap: 10px;
+}
+
+button.choice {
+  min-height: 60px;
+  padding: 10px 14px;
+  background: white;
+  color: var(--text);
+  border: 3px solid var(--border);
+  font-size: 1.2rem;
+  overflow-wrap: anywhere;
+}
+
+button.choice:disabled {
+  text-decoration: line-through;
+  opacity: 0.4;
+}
+
+/* İpucu kartı */
+.hint-card {
+  border: 3px solid #facc15;
+  background: #fffbeb;
+}
+
+.hint-title {
+  font-weight: 800;
+  font-size: 1.2rem;
+  color: #713f12;
+}
+
+.hint-text {
+  font-size: 1.3rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* Ayarlar: profil düğmeleri */
+button.profile {
+  display: grid;
+  gap: 4px;
+  text-align: left;
+  padding: 12px 14px;
+  background: white;
+  color: var(--text);
+  border: 2px solid var(--border);
+  font-weight: 400;
+}
+
+button.profile strong {
+  font-weight: 700;
+}
+
+button.profile-active {
+  border-color: var(--brand);
+  background: var(--brand-soft);
+}
+
+/* --- İkon seti (components/Icon.tsx) --- */
+.icon {
+  flex-shrink: 0;
+  vertical-align: -0.15em;
+}
+
+.with-icon {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.with-icon > .icon {
+  font-size: 1.15em;
+}
+
+/* Metin + ikon içeren düğmeler */
+button:has(> .icon) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.plan-row > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.plan-mat .icon {
+  color: var(--mat);
+}
+.plan-turkce .icon {
+  color: var(--turkce);
+}
+.plan-fen .icon {
+  color: var(--fen);
+}
+.plan-review .icon {
+  color: #d97706;
+}
+
+/* Üst çubuk logosu */
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.brand-mark {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--brand);
+  color: white;
+  font-size: 26px;
+}
+
+.icon-button {
+  display: grid;
+  place-items: center;
+  font-size: 1.5rem;
+  color: var(--brand-dark);
+}
+
+/* Büyük ekran ikonları: yumuşak daire içinde */
+.hero-icon {
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 84px;
+  margin: 0 auto;
+  border-radius: 50%;
+  background: var(--brand-soft);
+  color: var(--brand-dark);
+  font-size: 2.6rem;
+}
+
+.hero-star {
+  background: #fef3c7;
+  color: #d97706;
+}
+
+.hero-star .icon {
+  fill: currentColor;
+}
+
+.listen-button > span {
+  display: grid;
+  place-items: center;
+}
+
+.listen-pulse {
+  display: grid;
+  place-items: center;
+  color: var(--brand);
+}
+
+.speak-button {
+  display: grid;
+  place-items: center;
+  font-size: 1.4rem;
+}
+
+.hint-title .icon,
+.banner-hint .icon {
+  color: #ca8a04;
+}
+
+.banner.with-icon {
+  align-items: flex-start;
+}
+
+.banner.with-icon > .icon {
+  margin-top: 0.1em;
+}
