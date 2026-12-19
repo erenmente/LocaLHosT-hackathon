@@ -18,10 +18,12 @@ export function PlanScreen({ session, notice, onStart, onListen }: Props) {
     <>
       {notice && <p className="banner banner-info">{notice}</p>}
       <section className="card stack">
-        <p className="hero-icon">
-          <Icon name="plan" />
-        </p>
-        <h2 className="center">{session.day}. gün planın hazır!</h2>
+        <div className="plan-head">
+          <p className="hero-icon">
+            <Icon name="plan" />
+          </p>
+          <h2>{session.day}. gün planın hazır!</h2>
+        </div>
         <ul className="plan-list">
           {SUBJECTS.map((subject) => {
             const count = session.questions.filter((q) => q.subject === subject && !q.review).length
@@ -44,7 +46,9 @@ export function PlanScreen({ session, notice, onStart, onListen }: Props) {
             </li>
           )}
         </ul>
-        <p className="muted center">Toplam {session.questions.length} soru. Acele etme, her soruyu dikkatle oku.</p>
+        <p className="plan-total">
+          <strong>Toplam {session.questions.length} soru.</strong> Acele etme, her soruyu dikkatle oku.
+        </p>
         <button type="button" className="big" onClick={onStart}>
           Başla
         </button>

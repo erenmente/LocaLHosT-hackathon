@@ -25,7 +25,7 @@ export function SettingsScreen({ channel, profileId, onChannel, onProfile, onRes
 
   return (
     <>
-      <h2 className="with-icon">
+      <h2 className="with-icon settings-title">
         <Icon name="settings" /> Ayarlar
       </h2>
       {done && (
