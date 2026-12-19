@@ -6,7 +6,7 @@
 
 **Asıl ölçüm** (Eren + Enes, 05.00–07.00): Kendi APK'mız ve kendi paketimizle.
 
-**Kurulum:** Laptop hoparlörü %80 ses, paket `Y1|7|1|G|1,4,12,2,10,5,5,3,8492|47` (34 bayt), ggwave hızlı sesli protokol. En az 2 farklı Android telefon (biri eski/ucuz olsun).
+**Kurulum:** Laptop hoparlörü %80 ses, paket `4$({nM5TQq]y` (12 bayt, kısa Y2; karşılaştırma için eski 34 baytlık `Y1|7|1|G|1,4,12,2,10,5,5,3,8492|47`), ggwave hızlı sesli protokol. En az 2 farklı Android telefon (biri eski/ucuz olsun).
 
 | Koşul | Mesafe | Gürültü | Deneme |
 |---|---|---|---|
@@ -59,7 +59,7 @@ Sunumda yalnızca ölçtüğümüz sayıları söyleriz. Ölçmediğimiz her şe
 |---|---|---|---|
 | 1 | Uçak modundaki telefonları ve kapalı Wi-Fi'ı gösteriyoruz | "6 Şubat'tan sonra bölgede çok sayıda çocuk uzun süre okula gidemedi, iletişim kesildi." (Mali'nin bulduğu kaynaklı rakamı burada söyle.) "Ama çoğu ailede bir telefon vardı." | 20 sn |
 | 2 | Öğretmen panelinde düz cümle: "Yarın 4. sınıf, çarpmada zorlanıyorlar, 20 soruluk plan" → yerel model formu dolduruyor | "Bu yapay zekâ bu laptopta çalışıyor, internete çıkmıyor." | 30 sn |
-| 3 | Yayınla → kısa ses → iki telefonda günlük plan açılıyor (matematik, Türkçe, fen) | "Gönderdiğimiz şey ders değil, 34 baytlık bir tarif. Telefon dersi kendisi kuruyor." | 25 sn |
+| 3 | Yayınla → kısa ses → iki telefonda günlük plan açılıyor (matematik, Türkçe, fen) | "Gönderdiğimiz şey ders değil, 12 baytlık bir tarif. Telefon dersi kendisi kuruyor." | 25 sn |
 | 4 | Telefon A'da ek çarpma tekrarı var, B'de yok | "Aynı yayın, her çocuğa kendi ihtiyacına göre ders." | 15 sn |
 | 5 | Telefon B'de 35 + 27 sorusuna 52 yazılıyor → ipucu → ara soru → doğru cevap | "Yanlışın nedenini bulup ona göre yardım ediyor." | 35 sn |
 | 6 | Üçüncü telefondan yayının kaydı çalınıyor → bir telefon yine planı açıyor | "Öğretmen yayını kaydedip radyoya, anons hoparlörüne ya da WhatsApp'a verebilir." | 20 sn |

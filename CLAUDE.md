@@ -1,7 +1,7 @@
 # Proje bağlamı (ekip için ortak)
 
 Doğu Anadolu Hackathon'26, tema: **Eğitim Eşitliğinde Yapay Zeka**. 3 kişilik ekip, uygulama 20 Aralık 10.00'da biter, sunum dosyası 12.00'ye kadar yüklenir, sunum 16.00.
-Ürün: **YANKI AI**. Afet sonrası okula gidemeyen, interneti olmayan 4. sınıf öğrencisi için: öğretmen laptopundaki yerel model (Ollama) günlük planı hazırlar, plan ~34 baytlık bir komut olarak **ses sinyaliyle** (ggwave; hoparlör, kayıt veya radyo) telefona ulaşır. Telefondaki **APK** (Capacitor) planı internetsiz olarak matematik, Türkçe ve fen sorularına dönüştürür, cevabı kontrol eder, hatanın nedenine göre ipucu verir.
+Ürün: **YANKI AI**. Afet sonrası okula gidemeyen, interneti olmayan 4. sınıf öğrencisi için: öğretmen laptopundaki yerel model (Ollama) günlük planı hazırlar, plan 12 baytlık bir komut olarak **ses sinyaliyle** (ggwave; hoparlör, kayıt veya radyo) telefona ulaşır. Telefondaki **APK** (Capacitor) planı internetsiz olarak matematik, Türkçe ve fen sorularına dönüştürür, cevabı kontrol eder, hatanın nedenine göre ipucu verir.
 **Önce `docs/01-plan.md`'yi oku** (kararlar, kapsam, iş dağılımı, saatler). Mimari: `docs/02-mimari.md`.
 
 ## Kurallar
