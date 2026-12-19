@@ -7,12 +7,27 @@ import { APP_NAME } from "@/lib/site";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 
 /** Tüm rol panellerinin ortak üst çubuğu ve sayfa çerçevesi. */
-export function AppShell({ user, children }: { user: CurrentUser; children: React.ReactNode }) {
+export function AppShell({
+  user,
+  wide,
+  children,
+}: {
+  user: CurrentUser;
+  /** Geniş sayfa (ör. öğretmen paneli, projeksiyon) */
+  wide?: boolean;
+  children: React.ReactNode;
+}) {
+  const width = wide ? "max-w-7xl" : "max-w-5xl";
   return (
     <div className="flex min-h-full flex-1 flex-col">
       <header className="sticky top-0 z-10 border-b border-line bg-white/90 backdrop-blur">
-        <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-3 px-4">
-          <Link href="/" className="font-semibold">
+        <div className={`mx-auto flex h-14 ${width} items-center justify-between gap-3 px-4`}>
+          <Link href="/" className="flex items-center gap-2 text-lg font-bold tracking-tight">
+            <span className="flex size-8 items-center justify-center rounded-lg bg-brand text-white" aria-hidden>
+              <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+                <path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2" />
+              </svg>
+            </span>
             {APP_NAME}
           </Link>
           <div className="flex items-center gap-2">
@@ -28,7 +43,7 @@ export function AppShell({ user, children }: { user: CurrentUser; children: Reac
           </div>
         </div>
       </header>
-      <main className="mx-auto w-full max-w-5xl flex-1 p-4 sm:p-6">{children}</main>
+      <main className={`mx-auto w-full ${width} flex-1 p-4 sm:p-6`}>{children}</main>
     </div>
   );
 }
