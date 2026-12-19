@@ -4,7 +4,8 @@ import type { Question } from "./types";
 // M.4.3.1.2 uzunluk, M.4.3.4.1 zaman ölçme birimleri arasında dönüşüm.
 // M.4.1.3.4 doğal sayılarla toplama ve çıkarma problemlerini kapsar.
 // Alışveriş sorularında işlemler kuruş üzerinden yapılır.
-export type MeasurementCode = "M.4.3.1.2" | "M.4.3.4.1" | "M.4.1.3.4";
+export type MeasurementCode = "M.4.3.1.2" | "M.4.3.4.1" | "M.4.1.3.4"
+  | "M.4.3.2.1" | "M.4.3.2.3" | "M.4.3.3.2";
 type Hata = [secenek: string, ipucu: string];
 
 // Her çağrıda yeni bir Mulberry32 dizisi başlar. Çağrı sırası sonucu etkilemez.
@@ -101,15 +102,75 @@ export function paraProblemi(seed: number): Question {
     [yaz(fark + kurus - kurus / 10), "Basamak kaydı. 1 TL bozdun, elinde 100 kuruş var. Fiyatın kuruş kısmını olduğu gibi çıkar."]);
 }
 
+// Sorular düz metindir: boşlukla hizalanan çizimler telefonda bozuk görünüyor.
+function describe(width: number, height: number, unit: string): string {
+  return width === height
+    ? `Bir kenarı ${width} ${unit} olan kare`
+    : `Uzun kenarı ${width} ${unit}, kısa kenarı ${height} ${unit} olan dikdörtgen`;
+}
+
+// Bu aralıklarda alan ve çevre sayısal olarak da farklıdır.
+function dimensions(pick: (min: number, max: number) => number) {
+  const width = pick(7, 10);
+  const height = pick(0, 2) === 0 ? width : pick(3, 6);
+  return { width, height };
+}
+
+export function perimeter(seed: number): Question {
+  const { sec, soru } = hazirla("M.4.3.2.1", seed);
+  const { width, height } = dimensions(sec);
+  const text = `${describe(width, height, "cm")} şeklindeki kartın çevresi kaç cm'dir?`;
+  return soru(text, String(2 * (width + height)),
+    [String(width * height), "Alanı buldun. Çevre için kartın dört kenarını topla."],
+    [String(width + height), "İki kenarda durdun. Karşılarındaki iki kenarı da ekle."],
+    width === height
+      ? [String(4 * width * 10), "Birimi karıştırdın. Ölçüler zaten cm olarak verilmiş. Milimetreye çevirme."]
+      : [String(2 * width + height), "Bir kenarı atladın. Dikdörtgende iki uzun, iki kısa kenar var."]);
+}
+
+export function perimeterProblem(seed: number): Question {
+  const { sec, soru } = hazirla("M.4.3.2.3", seed);
+  const { width, height } = dimensions(sec);
+  const gate = sec(1, 2);
+  const total = 2 * (width + height);
+  const text = `${describe(width, height, "m")} şeklindeki bahçenin çevresine çit çekilecek. Kapı için ${gate} m boşluk bırakılacak. Kaç metre çit gerekir?`;
+  return soru(text, String(total - gate),
+    [String(total), "Kapıyı unuttun. Kapının olduğu yere çit çekilmeyecek."],
+    [String(total + gate), "Kapı genişliğini ekledin. Boşluk bırakınca daha az çit gerekir."],
+    [String(width + height - gate), "Yalnız iki kenarı saydın. Önce bahçenin dört kenarını topla."]);
+}
+
+export function area(seed: number): Question {
+  const { sec, soru } = hazirla("M.4.3.3.2", seed);
+  const { width, height } = dimensions(sec);
+  const text = `${describe(width, height, "cm")} şeklindeki kâğıdın alanı kaç santimetrekaredir?`;
+  return soru(text, String(width * height),
+    [String(2 * (width + height)), "Çevreyi buldun. Alan için iki kenar uzunluğunu çarp."],
+    [String(width + height), "Kenarları topladın. Alan için toplama değil, çarpma yap."],
+    [String(width), "Yalnız bir kenarı yazdın. Bu sayıyı diğer kenarla çarp."]);
+}
+
+// Kazanım tablosunda kullanılan adlar.
+export { perimeter as cevre, perimeterProblem as cevreProblemi, area as alan };
+
 export const ureticiler: Record<MeasurementCode, (seed: number) => Question> = {
   "M.4.3.1.2": uzunlukDonusumu,
   "M.4.3.4.1": zamanDonusumu,
   "M.4.1.3.4": paraProblemi,
+  "M.4.3.2.1": perimeter,
+  "M.4.3.2.3": perimeterProblem,
+  "M.4.3.3.2": area,
 };
 
-// Test, metni okuyup uzunluğu mm, zamanı saniye veya ay üzerinden denetler.
+// Test, cevapları soru metnindeki ölçülerden yeniden hesaplar.
 function beklenen(text: string): string {
   const [a, b, c] = (text.match(/\d+/g) ?? []).map(Number);
+  if (/kenarı/.test(text)) {
+    // Karede tek ölçü yazar, kapı genişliği her zaman son sayıdır
+    const height = text.includes("kare şeklindeki") ? a : b;
+    if (text.includes("alanı")) return String(a * height);
+    return String(a + height + a + height - (text.includes("Kapı") ? c ?? b : 0));
+  }
   if (text.startsWith("Ada")) return String(100 * a + (b + c));
   if (text.startsWith("Efe")) return `${c - a - 1} TL ${100 - b} kuruş`;
   const birimler: Record<string, number> = {
@@ -134,6 +195,7 @@ export function test1000(): number {
         throw new Error(q.id + " — kazanım veya tekrarlanabilirlik hatası");
       if ([q.text, ...choices].some(s => /\d{6}/.test(s)))
         throw new Error(q.id + " — beş basamak sınırı aşıldı");
+      if (/[■□│─┌┐└┘\n]/.test(q.text)) throw new Error(q.id + " — soru düz metin olmalı");
       if (choices.length !== 4 || new Set(choices).size !== 4)
         throw new Error(q.id + " — dört farklı seçenek gerekli");
       if (!choices.includes(q.answer) || q.answer !== beklenen(q.text))

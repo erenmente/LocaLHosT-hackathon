@@ -11,7 +11,7 @@ registerHooks({
   },
 });
 
-const { buildDailyPlan, updateProgress, checkAnswer, diagnose, mathQuestion } = await import("./index.ts");
+const { olcme, buildDailyPlan, updateProgress, checkAnswer, diagnose, mathQuestion } = await import("./index.ts");
 const { ureticiler } = await import("./kesirler.ts");
 const { decodePacket, encodePacket } = await import("../protocol.ts");
 
@@ -157,6 +157,10 @@ test("odak yoksa kesirler de gelir, odak varken gelmez", () => {
   const fractions = (odak) => mathOf(buildDailyPlan(packet({ odak }))).filter((q) => q.skill in ureticiler);
   assert.equal(fractions(0).length, 2);
   assert.equal(fractions(3).length, 0);
+});
+
+test("ölçme: her kazanımda 1000 düz metin soru, cevaplar metinden doğrulanır", () => {
+  assert.equal(olcme.test1000(), Object.keys(olcme.ureticiler).length * 1000);
 });
 
 test("kesirde zayıf çocuğa kesir tekrarı gelir", () => {
