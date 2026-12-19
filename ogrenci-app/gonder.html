@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>YANKI test vericisi</title>
+    <style>
+      body { font-family: system-ui, sans-serif; max-width: 520px; margin: 24px auto; padding: 0 16px; background: #f5f5f4; color: #1c1917; }
+      h1 { color: #0f766e; margin-bottom: 4px; }
+      fieldset { border: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+      label { display: grid; gap: 4px; font-weight: 600; font-size: 0.9rem; }
+      input, select { min-height: 40px; padding: 0 10px; border: 2px solid #d6d3d1; border-radius: 10px; font: inherit; }
+      button { min-height: 48px; border: 0; border-radius: 12px; background: #0f766e; color: #fff; font: inherit; font-weight: 700; width: 100%; margin-top: 10px; }
+      button.secondary { background: #fff; color: #115e59; border: 2px solid #0f766e; }
+      button:disabled { opacity: 0.5; }
+      code { display: block; background: #fff; padding: 12px; border-radius: 10px; margin-top: 14px; word-break: break-all; font-size: 1rem; }
+      .muted { color: #57534e; font-size: 0.9rem; }
+      .error { color: #b91c1c; font-weight: 600; }
+    </style>
+  </head>
+  <body>
+    <h1>YANKI test vericisi</h1>
+    <p class="muted">Yalnızca geliştirme içindir (APK'ya girmez). Laptop hoparlöründen günlük plan paketini çalar; telefondaki uygulama dinlerken alır. KT0 testi için.</p>
+    <form id="form">
+      <fieldset>
+        <label>Kanal <input name="channel" type="number" min="0" max="255" value="7" /></label>
+        <label>Paket no <input name="seq" type="number" min="0" max="255" value="1" /></label>
+        <label>Gün <input name="gun" type="number" min="1" max="366" value="12" /></label>
+        <label>Zorluk <input name="zorluk" type="number" min="1" max="3" value="2" /></label>
+        <label>Matematik <input name="mat" type="number" min="0" max="20" value="10" /></label>
+        <label>Türkçe <input name="turkce" type="number" min="0" max="20" value="5" /></label>
+        <label>Fen <input name="fen" type="number" min="0" max="20" value="5" /></label>
+        <label>Odak
+          <select name="odak">
+            <option value="0">Yok</option>
+            <option value="1">Toplama</option>
+            <option value="2">Çıkarma</option>
+            <option value="3" selected>Çarpma</option>
+            <option value="4">Bölme</option>
+          </select>
+        </label>
+        <label>Tohum <input name="tohum" type="number" min="0" max="65535" value="22347" /></label>
+        <label>Tekrar <input name="repeat" type="number" min="1" max="5" value="3" /></label>
+      </fieldset>
+    </form>
+    <code id="packet"></code>
+    <p id="status" class="muted"></p>
+    <button id="play" type="button">🔊 Çal</button>
+    <button id="wav" type="button" class="secondary">.wav indir</button>
+    <script type="module" src="/src/dev/sender.ts"></script>
+  </body>
+</html>
