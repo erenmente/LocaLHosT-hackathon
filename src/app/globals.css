@@ -1,6 +1,6 @@
 @import "tailwindcss";
 /* Lexend: öğrenci uygulamasıyla aynı yazı tipi; pakette gelir, internetsiz çalışır */
-@import "@fontsource-variable/lexend/wght.css";
+@import "@fontsource-variable/lexend";
 
 /* Tema: öğrenci uygulamasıyla (ogrenci-app/src/index.css) aynı palet */
 @theme {
