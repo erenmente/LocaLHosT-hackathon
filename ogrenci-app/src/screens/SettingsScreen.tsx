@@ -1,0 +1,99 @@
+import { useState } from 'react'
+import { DEMO_PROFILES } from '../state/profiles'
+import { ChannelForm } from '../components/ChannelForm'
+
+type Props = {
+  channel: number | null
+  profileId: string | null
+  onChannel: (channel: number) => void
+  onProfile: (id: string) => void
+  onReset: () => void
+  onClose: () => void
+}
+
+// A9 ayarlar: kanal değiştir, demo profili seç, ilerlemeyi sıfırla (onaylı).
+export function SettingsScreen({ channel, profileId, onChannel, onProfile, onReset, onClose }: Props) {
+  const [confirmReset, setConfirmReset] = useState(false)
+  const [done, setDoneText] = useState('')
+  // Bildirim üstte görünür; ekran aşağı kaydırılmışsa başa dön
+  function setDone(text: string) {
+    setDoneText(text)
+    window.scrollTo({ top: 0 })
+  }
+
+  return (
+    <>
+      <h2>⚙ Ayarlar</h2>
+      {done && (
+        <p className="banner banner-ok" role="status">
+          ✅ {done}
+        </p>
+      )}
+
+      <section className="card stack">
+        <h2>Kanal</h2>
+        <ChannelForm
+          initial={channel}
+          submitLabel="Kanalı kaydet"
+          onSave={(c) => {
+            onChannel(c)
+            setDone(`Kanal ${c} kaydedildi.`)
+          }}
+        />
+      </section>
+
+      <section className="card stack">
+        <h2>Demo profili</h2>
+        <p className="muted small">Profil seçince bugünkü plan silinir, ilerleme o profile göre ayarlanır.</p>
+        {DEMO_PROFILES.map((p) => (
+          <button
+            key={p.id}
+            type="button"
+            className={`profile ${profileId === p.id ? 'profile-active' : ''}`}
+            onClick={() => {
+              onProfile(p.id)
+              setDone(`${p.label} yüklendi.`)
+            }}
+          >
+            <strong>
+              {profileId === p.id ? '✓ ' : ''}
+              {p.label}
+            </strong>
+            <span className="small">{p.description}</span>
+          </button>
+        ))}
+      </section>
+
+      <section className="card stack">
+        <h2>İlerleme</h2>
+        {confirmReset ? (
+          <>
+            <p className="error">Tüm ilerleme ve bugünkü plan silinecek. Emin misin?</p>
+            <button
+              type="button"
+              className="danger"
+              onClick={() => {
+                onReset()
+                setConfirmReset(false)
+                setDone('İlerleme sıfırlandı.')
+              }}
+            >
+              Evet, sıfırla
+            </button>
+            <button type="button" className="secondary" onClick={() => setConfirmReset(false)}>
+              Vazgeç
+            </button>
+          </>
+        ) : (
+          <button type="button" className="secondary" onClick={() => setConfirmReset(true)}>
+            İlerlemeyi sıfırla
+          </button>
+        )}
+      </section>
+
+      <button type="button" className="big" onClick={onClose}>
+        Geri dön
+      </button>
+    </>
+  )
+}

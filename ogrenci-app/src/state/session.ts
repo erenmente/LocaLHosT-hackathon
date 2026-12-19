@@ -1,0 +1,171 @@
+/**
+ * Bir günlük planın akışı (A6). Saf fonksiyonlar: girdiyi değiştirmez, yeni nesne döner (React state ile uyumlu).
+ * Akış: soru → yanlışsa ipucu → varsa ara soru → asıl soruya dönüş → ... → bitti.
+ * Kurallar:
+ * - İlerleme (Progress) yalnızca asıl sorunun İLK cevabıyla güncellenir. Ara soru (step) sayılmaz.
+ * - Asıl soruda ikinci yanlışta doğru cevap mesajda gösterilir ve otomatik olarak sonraki soruya geçilir.
+ * - results yalnızca asıl soruların ilk denemelerini tutar (gün sonu özeti bundan çıkar).
+ */
+import { buildDailyPlan, checkAnswer, diagnose, updateProgress } from "@shared/yanki/seed";
+import type { Progress, Question, Subject } from "@shared/yanki/seed";
+import type { Packet } from "@shared/yanki/protocol";
+
+export type Attempt = {
+  questionId: string;
+  skill: string;
+  subject: Subject;
+  given: string;
+  correct: boolean;
+  errorType?: string;
+  review?: boolean;
+};
+
+export type SessionPhase = "soru" | "ipucu" | "ara-soru" | "bitti";
+
+export type SessionState = {
+  packetRaw: string;
+  day: number;
+  questions: Question[];
+  index: number;
+  phase: SessionPhase;
+  hint: string | null;
+  stepQuestion: Question | null;
+  firstTry: boolean;
+  results: Attempt[];
+};
+
+const PRAISE = ["Harika!", "Çok güzel!", "Aferin sana!", "Süpersin!", "Doğru bildin!"];
+
+export function startSession(packet: Packet, packetRaw: string, progress: Progress): SessionState {
+  const questions = buildDailyPlan(packet, progress);
+  return {
+    packetRaw,
+    day: packet.params[2] ?? 0,
+    questions,
+    index: 0,
+    phase: questions.length === 0 ? "bitti" : "soru",
+    hint: null,
+    stepQuestion: null,
+    firstTry: true,
+    results: [],
+  };
+}
+
+/** Ekranda gösterilecek soru: ara-soru fazında ara soru, bitti fazında null. İpucu fazında asıl soru. */
+export function currentQuestion(s: SessionState): Question | null {
+  if (s.phase === "bitti") return null;
+  if (s.phase === "ara-soru" && s.stepQuestion) return s.stepQuestion;
+  return s.questions[s.index] ?? null;
+}
+
+/** Sonraki asıl soruya geçer; soru kalmadıysa 'bitti'. */
+function advance(s: SessionState): SessionState {
+  const index = s.index + 1;
+  return {
+    ...s,
+    index,
+    phase: index >= s.questions.length ? "bitti" : "soru",
+    hint: null,
+    stepQuestion: null,
+    firstTry: true,
+  };
+}
+
+function finishMessage(next: SessionState, text: string): string {
+  return next.phase === "bitti" ? `${text} Bugünkü planı bitirdin.` : text;
+}
+
+export function answer(
+  s: SessionState,
+  given: string,
+  progress: Progress,
+): { session: SessionState; progress: Progress; correct: boolean; message: string } {
+  if (s.phase === "bitti") return { session: s, progress, correct: false, message: "" };
+
+  // Ara soru: doğru da olsa yanlış da olsa asıl soruya dönülür, ilerlemeye sayılmaz
+  if (s.phase === "ara-soru" && s.stepQuestion) {
+    const ok = checkAnswer(s.stepQuestion, given);
+    const session: SessionState = { ...s, phase: "soru", stepQuestion: null };
+    const message = ok
+      ? "Harika! Şimdi asıl soruyu bir daha dene."
+      : `Bu sorunun cevabı ${s.stepQuestion.answer} olacaktı. Şimdi asıl soruyu bir daha dene.`;
+    return { session, progress, correct: ok, message };
+  }
+
+  // 'soru' ya da 'ipucu' fazı: asıl soru cevaplanıyor
+  const q = s.questions[s.index];
+  if (!q) return { session: { ...s, phase: "bitti" }, progress, correct: false, message: "" };
+
+  const ok = checkAnswer(q, given);
+  const diagnosis = ok ? null : diagnose(q, given);
+  let nextProgress = progress;
+  let results = s.results;
+  if (s.firstTry) {
+    nextProgress = updateProgress(progress, q, ok);
+    const attempt: Attempt = { questionId: q.id, skill: q.skill, subject: q.subject, given, correct: ok };
+    if (diagnosis) attempt.errorType = diagnosis.errorType;
+    if (q.review) attempt.review = true;
+    results = [...results, attempt];
+  }
+  const base: SessionState = { ...s, results };
+
+  if (ok) {
+    const next = advance(base);
+    const text = s.firstTry ? PRAISE[s.index % PRAISE.length] : "Doğru! Bu sefer buldun.";
+    return { session: next, progress: nextProgress, correct: true, message: finishMessage(next, text) };
+  }
+
+  // İkinci yanlış: doğru cevabı göster, sonraki soruya geç
+  if (!s.firstTry) {
+    const next = advance(base);
+    const text = `Doğru cevap: ${q.answer}. Sorun değil, sıradaki soruya geçelim.`;
+    return { session: next, progress: nextProgress, correct: false, message: finishMessage(next, text) };
+  }
+
+  // İlk yanlış: nedeni biliniyorsa ipucu, bilinmiyorsa tekrar dene
+  if (diagnosis) {
+    const session: SessionState = {
+      ...base,
+      phase: "ipucu",
+      hint: diagnosis.hint,
+      stepQuestion: diagnosis.stepQuestion ?? null,
+      firstTry: false,
+    };
+    return { session, progress: nextProgress, correct: false, message: "Bir daha bakalım. İpucunu oku." };
+  }
+  const session: SessionState = { ...base, phase: "soru", hint: null, stepQuestion: null, firstTry: false };
+  return { session, progress: nextProgress, correct: false, message: "Olmadı. Bir daha dene!" };
+}
+
+/** İpucundan sonra: ara soru varsa ona, yoksa aynı soruya dönülür. */
+export function continueAfterHint(s: SessionState): SessionState {
+  if (s.phase !== "ipucu") return s;
+  return s.stepQuestion ? { ...s, phase: "ara-soru" } : { ...s, phase: "soru" };
+}
+
+/** Soruyu geçer (ör. çocuk takıldığında). İlerleme güncellenmez. */
+export function skipQuestion(s: SessionState): SessionState {
+  if (s.phase === "bitti") return s;
+  return advance(s);
+}
+
+/** Gün sonu özeti: toplam asıl soru sayısı ve ilk denemede doğru sayısı, ders ders. */
+export function summary(s: SessionState): {
+  total: number;
+  correct: number;
+  bySubject: Record<Subject, { correct: number; total: number }>;
+} {
+  const bySubject: Record<Subject, { correct: number; total: number }> = {
+    mat: { correct: 0, total: 0 },
+    turkce: { correct: 0, total: 0 },
+    fen: { correct: 0, total: 0 },
+  };
+  for (const q of s.questions) bySubject[q.subject].total++;
+  let correct = 0;
+  for (const r of s.results) {
+    if (!r.correct) continue;
+    correct++;
+    bySubject[r.subject].correct++;
+  }
+  return { total: s.questions.length, correct, bySubject };
+}

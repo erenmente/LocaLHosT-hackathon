@@ -12,9 +12,16 @@ export default defineConfig({
   resolve: {
     // Next.js tarafındaki gibi ortak kod: @shared/yanki/protocol
     alias: { '@shared': sharedDir },
+    // shared/yanki/wave.ts içindeki import("ggwave") kökte kurulu değil: ogrenci-app/node_modules'tan çöz
+    dedupe: ['ggwave'],
+  },
+  optimizeDeps: {
+    // ggwave CommonJS (emscripten): dev'de ESM'e önceden paketlensin (yalnızca dinamik import ediliyor)
+    include: ['ggwave'],
   },
   server: {
     host: true, // aynı ağdaki telefondan deneme için
-    fs: { allow: ['..'] },
+    // Yalnızca uygulama ve ortak kod sunulsun (repo kökü ağa açılmasın)
+    fs: { allow: ['.', '../shared'] },
   },
 })

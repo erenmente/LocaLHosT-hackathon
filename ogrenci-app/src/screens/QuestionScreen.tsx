@@ -1,0 +1,167 @@
+import { useState, type FormEvent } from 'react'
+import type { Question } from '@shared/yanki/seed'
+import { currentQuestion, type SessionState } from '../state/session'
+import { SubjectBadge } from '../components/SubjectBadge'
+import { SpeakButton } from '../components/SpeakButton'
+
+export type Feedback = { correct: boolean; message: string } | null
+
+type Props = {
+  session: SessionState
+  feedback: Feedback
+  onAnswer: (given: string) => void
+  onContinue: () => void
+}
+
+// Soru ekranı: ilerleme, ders rozeti, soru, cevap alanı. İpucu fazında ipucu kartı gösterilir.
+export function QuestionScreen({ session, feedback, onAnswer, onContinue }: Props) {
+  // Yanlış seçilen seçenekler ipucundan sonra da soluk kalsın (soru değişince sıfırlanır)
+  const [tried, setTried] = useState<{ id: string; choices: string[] }>({ id: '', choices: [] })
+  const question = currentQuestion(session)
+  if (!question) return null
+  const total = session.questions.length
+  const position = Math.min(session.index + 1, total)
+
+  return (
+    <>
+      <div className="progress-row">
+        <span className="progress-text">
+          {position}/{total}
+        </span>
+        <div className="progress" aria-hidden="true">
+          <div style={{ width: `${Math.round((session.index / total) * 100)}%` }} />
+        </div>
+      </div>
+
+      {feedback && session.phase !== 'ipucu' && (
+        <p className={`banner ${feedback.correct ? 'banner-ok' : 'banner-warn'}`} role="status">
+          {feedback.correct ? '✅ ' : ''}
+          {feedback.message}
+        </p>
+      )}
+
+      {session.phase === 'ipucu' ? (
+        <HintCard question={question} hint={session.hint ?? ''} hasStep={!!session.stepQuestion} onContinue={onContinue} />
+      ) : (
+        <>
+          {session.phase === 'ara-soru' && session.hint && (
+            <p className="banner banner-hint">💡 {session.hint}</p>
+          )}
+          {/* key: soru değişince giriş alanı ve elenen seçenekler sıfırlanır */}
+          <QuestionCard
+            key={`${question.id}-${session.phase}`}
+            question={question}
+            isStep={session.phase === 'ara-soru'}
+            tried={tried.id === question.id ? tried.choices : []}
+            onAnswer={(given) => {
+              if (question.choices) {
+                const id = question.id
+                setTried((t) => ({ id, choices: t.id === id ? [...t.choices, given] : [given] }))
+              }
+              onAnswer(given)
+            }}
+          />
+        </>
+      )}
+    </>
+  )
+}
+
+function QuestionCard({
+  question,
+  isStep,
+  tried,
+  onAnswer,
+}: {
+  question: Question
+  isStep: boolean
+  tried: string[]
+  onAnswer: (given: string) => void
+}) {
+  const [given, setGiven] = useState('')
+  const numeric = /^-?\d+$/.test(question.answer.trim())
+
+  function submit(e: FormEvent) {
+    e.preventDefault()
+    const value = given.trim()
+    if (!value) return
+    setGiven('')
+    onAnswer(value)
+  }
+
+  return (
+    <section className="card stack">
+      <div className="question-tags">
+        <SubjectBadge subject={question.subject} />
+        {isStep && <span className="tag tag-step">Ara soru</span>}
+        {question.review && <span className="tag tag-review">Tekrar</span>}
+        <span className="spacer" />
+        <SpeakButton text={question.text + (question.choices ? '. ' + question.choices.join(', ') : '')} />
+      </div>
+
+      <p className={`question-text ${question.text.length > 60 ? 'question-long' : ''}`}>{question.text}</p>
+
+      {question.choices ? (
+        <div className="choices">
+          {question.choices.map((choice) => (
+            <button
+              key={choice}
+              type="button"
+              className="choice"
+              onClick={() => onAnswer(choice)}
+              disabled={tried.includes(choice)}
+            >
+              {choice}
+            </button>
+          ))}
+        </div>
+      ) : (
+        <form onSubmit={submit} className="stack">
+          <input
+            className="big-input answer-input"
+            inputMode={numeric ? 'numeric' : 'text'}
+            pattern={numeric ? '[0-9]*' : undefined}
+            value={given}
+            onChange={(e) => setGiven(e.target.value)}
+            placeholder="Cevabın"
+            autoComplete="off"
+            autoCorrect="off"
+            spellCheck={false}
+            aria-label="Cevabın"
+          />
+          <button type="submit" className="big" disabled={!given.trim()}>
+            Kontrol et
+          </button>
+        </form>
+      )}
+    </section>
+  )
+}
+
+function HintCard({
+  question,
+  hint,
+  hasStep,
+  onContinue,
+}: {
+  question: Question
+  hint: string
+  hasStep: boolean
+  onContinue: () => void
+}) {
+  return (
+    <section className="card stack hint-card" role="status">
+      <div className="question-tags">
+        <span className="hint-title">💡 İpucu</span>
+        <span className="spacer" />
+        <SpeakButton text={hint} label="İpucunu sesli oku" />
+      </div>
+      <p className="muted small">Soru: {question.text}</p>
+      <p className="hint-text">{hint}</p>
+      <button type="button" className="big" onClick={onContinue}>
+        Anladım
+      </button>
+      <p className="muted small center">{hasStep ? 'Önce küçük bir ara soru gelecek.' : 'Sonra soruyu tekrar dene.'}</p>
+    </section>
+  )
+}
