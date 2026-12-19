@@ -5,6 +5,8 @@
  * Kodlar MEB 2018 Öğretim Programı biçimindedir; metinler kısaltılmıştır.
  * `dogrulandi: true` olanlar MEB 4. sınıf konu-kazanım tablosuyla karşılaştırıldı. Matematikteki dört işlem kodları
  * motorla (shared/yanki/content/kazanimlar.ts) aynıdır: toplama M.4.1.2.1, çıkarma M.4.1.3.1, çarpma M.4.1.4.1, bölme M.4.1.5.1.
+ * Fen kodları (F.4.3.1.1, F.4.4.3.1, F.4.7.1.1) MEB 2018 Fen Bilimleri 4. sınıf programı kopyalarıyla doğrulandı
+ * (Sakarya ÖDM fen4.pdf, MEB okul sitesi fenbilgisidersi4.pdf). Not: eski F.4.4.1.1 ve F.4.6.1.1 kodları yanlıştı (F.4.6 = İnsan ve Çevre).
  */
 
 export type Ders = "mat" | "turkce" | "fen";
@@ -51,9 +53,12 @@ export const KAZANIMLAR: Kazanim[] = [
   { no: 18, kod: "M.4.1.6.4", ders: "mat", unite: "Kesirler", metin: "Paydaları eşit en çok üç kesri karşılaştırır ve sıralar.", uretec: "M.4.1.6.4", oncelik: 1, dogrulandi: true },
   { no: 19, kod: "M.4.1.7.1", ders: "mat", unite: "Kesirler", metin: "Paydaları eşit kesirlerle toplama ve çıkarma yapar.", uretec: "M.4.1.7.1", oncelik: 1, dogrulandi: true },
   { no: 20, kod: "M.4.1.7.2", ders: "mat", unite: "Kesirler", metin: "Kesir problemlerini çözer.", uretec: "M.4.1.7.2", oncelik: 2, dogrulandi: true },
-  { no: 13, kod: "M.4.3.1.1", ders: "mat", unite: "Ölçme", metin: "Dikdörtgen ve karenin çevre uzunluğunu hesaplar.", uretec: "cevre", oncelik: 1, dogrulandi: false },
-  { no: 14, kod: "M.4.3.2.1", ders: "mat", unite: "Ölçme", metin: "Dikdörtgenin alanını birimkare ile hesaplar.", uretec: "alan", oncelik: 1, dogrulandi: false },
-  { no: 15, kod: "M.4.3.3.1", ders: "mat", unite: "Ölçme", metin: "Uzunluk, kütle ve sıvı ölçü birimlerini dönüştürür.", uretec: "birimDonusum", oncelik: 2, dogrulandi: false },
+  { no: 13, kod: "M.4.3.2.1", ders: "mat", unite: "Ölçme", metin: "Kare ve dikdörtgenin çevresi ile kenar uzunlukları arasındaki ilişkiyi açıklar.", uretec: "cevre", oncelik: 1, dogrulandi: true },
+  { no: 14, kod: "M.4.3.3.2", ders: "mat", unite: "Ölçme", metin: "Kare ve dikdörtgenin alanını toplama ve çarpma ile ilişkilendirir.", uretec: "alan", oncelik: 1, dogrulandi: true },
+  { no: 15, kod: "M.4.3.1.2", ders: "mat", unite: "Ölçme", metin: "Uzunluk birimlerini birbirine dönüştürür (mm–cm, cm–m, m–km).", uretec: "M.4.3.1.2", oncelik: 2, dogrulandi: true },
+  { no: 22, kod: "M.4.3.2.3", ders: "mat", unite: "Ölçme", metin: "Şekillerin çevre uzunluklarını hesaplamayı gerektiren problemleri çözer.", uretec: "cevreProblemi", oncelik: 2, dogrulandi: true },
+  { no: 23, kod: "M.4.3.4.1", ders: "mat", unite: "Ölçme", metin: "Zaman ölçme birimleri arasındaki ilişkileri açıklar.", uretec: "M.4.3.4.1", oncelik: 2, dogrulandi: true },
+  { no: 24, kod: "M.4.1.3.4", ders: "mat", unite: "Çıkarma İşlemi", metin: "Doğal sayılarla toplama ve çıkarma gerektiren problemleri çözer.", uretec: "M.4.1.3.4", oncelik: 2, dogrulandi: true },
   { no: 40, kod: "T.4.1.7", ders: "turkce", unite: "Dinleme", metin: "Dinlediklerine ya da izlediklerine yönelik soruları cevaplar.", uretec: "banka", oncelik: 2, dogrulandi: true },
   { no: 41, kod: "T.4.3.6", ders: "turkce", unite: "Okuma", metin: "Kelimelerin eş anlamlılarını bulur.", uretec: "banka", oncelik: 0, dogrulandi: true },
   { no: 42, kod: "T.4.3.7", ders: "turkce", unite: "Okuma", metin: "Kelimelerin zıt anlamlılarını bulur.", uretec: "banka", oncelik: 0, dogrulandi: true },
@@ -75,9 +80,9 @@ export const KAZANIMLAR: Kazanim[] = [
   { no: 86, kod: "F.4.2.1.2", ders: "fen", unite: "Besinlerimiz", metin: "Su ve minerallerin bütün besinlerde bulunduğu çıkarımını yapar.", uretec: "banka", oncelik: 2, dogrulandi: true },
   { no: 87, kod: "F.4.2.1.3", ders: "fen", unite: "Besinlerimiz", metin: "Sağlıklı yaşam için besinlerin tazeliğinin ve doğallığının önemini tartışır.", uretec: "banka", oncelik: 1, dogrulandi: true },
   { no: 88, kod: "F.4.2.1.4", ders: "fen", unite: "Besinlerimiz", metin: "İnsan sağlığı ile dengeli beslenmeyi ilişkilendirir.", uretec: "banka", oncelik: 0, dogrulandi: true },
-  { no: 89, kod: "F.4.3.1.1", ders: "fen", unite: "Kuvvetin Etkileri", metin: "Kuvvetin cisimlerin hareketine ve şekline etkisini örneklerle açıklar.", uretec: "banka", oncelik: 1, dogrulandi: false },
-  { no: 90, kod: "F.4.4.1.1", ders: "fen", unite: "Maddenin Özellikleri", metin: "Maddenin katı, sıvı ve gaz hallerini özellikleriyle karşılaştırır.", uretec: "banka", oncelik: 1, dogrulandi: false },
-  { no: 91, kod: "F.4.6.1.1", ders: "fen", unite: "Basit Elektrik Devreleri", metin: "Pil, ampul ve kablo ile basit bir elektrik devresini açıklar.", uretec: "banka", oncelik: 2, dogrulandi: false },
+  { no: 89, kod: "F.4.3.1.1", ders: "fen", unite: "Kuvvetin Etkileri", metin: "Kuvvetin, cisimlere hareket kazandırmasına ve cisimlerin şekillerini değiştirmesine yönelik deneyler yapar.", uretec: "banka", oncelik: 1, dogrulandi: true },
+  { no: 90, kod: "F.4.4.3.1", ders: "fen", unite: "Maddenin Özellikleri", metin: "Maddelerin hâllerine ait temel özellikleri karşılaştırır.", uretec: "banka", oncelik: 1, dogrulandi: true },
+  { no: 91, kod: "F.4.7.1.1", ders: "fen", unite: "Basit Elektrik Devreleri", metin: "Basit elektrik devresini oluşturan devre elemanlarını işlevleri ile tanır.", uretec: "banka", oncelik: 2, dogrulandi: true },
 ];
 
 /** no → kazanım */
