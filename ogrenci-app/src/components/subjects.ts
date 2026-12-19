@@ -1,4 +1,5 @@
 import type { Subject } from '@shared/yanki/seed'
+import type { IconName } from './Icon'
 
 export const SUBJECTS: Subject[] = ['mat', 'turkce', 'fen']
 
@@ -8,8 +9,8 @@ export const SUBJECT_LABELS: Record<Subject, string> = {
   fen: 'Fen',
 }
 
-export const SUBJECT_ICONS: Record<Subject, string> = {
-  mat: '🔢',
-  turkce: '📖',
-  fen: '🌱',
+export const SUBJECT_ICONS: Record<Subject, IconName> = {
+  mat: 'math',
+  turkce: 'book',
+  fen: 'leaf',
 }

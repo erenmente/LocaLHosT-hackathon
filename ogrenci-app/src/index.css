@@ -511,3 +511,123 @@ button.profile-active {
   border-color: var(--brand);
   background: var(--brand-soft);
 }
+
+/* --- İkon seti (components/Icon.tsx) --- */
+.icon {
+  flex-shrink: 0;
+  vertical-align: -0.15em;
+}
+
+.with-icon {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.with-icon > .icon {
+  font-size: 1.15em;
+}
+
+/* Metin + ikon içeren düğmeler */
+button:has(> .icon) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.plan-row > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.plan-mat .icon {
+  color: var(--mat);
+}
+.plan-turkce .icon {
+  color: var(--turkce);
+}
+.plan-fen .icon {
+  color: var(--fen);
+}
+.plan-review .icon {
+  color: #d97706;
+}
+
+/* Üst çubuk logosu */
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.brand-mark {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--brand);
+  color: white;
+  font-size: 26px;
+}
+
+.icon-button {
+  display: grid;
+  place-items: center;
+  font-size: 1.5rem;
+  color: var(--brand-dark);
+}
+
+/* Büyük ekran ikonları: yumuşak daire içinde */
+.hero-icon {
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 84px;
+  margin: 0 auto;
+  border-radius: 50%;
+  background: var(--brand-soft);
+  color: var(--brand-dark);
+  font-size: 2.6rem;
+}
+
+.hero-star {
+  background: #fef3c7;
+  color: #d97706;
+}
+
+.hero-star .icon {
+  fill: currentColor;
+}
+
+.listen-button > span {
+  display: grid;
+  place-items: center;
+}
+
+.listen-pulse {
+  display: grid;
+  place-items: center;
+  color: var(--brand);
+}
+
+.speak-button {
+  display: grid;
+  place-items: center;
+  font-size: 1.4rem;
+}
+
+.hint-title .icon,
+.banner-hint .icon {
+  color: #ca8a04;
+}
+
+.banner.with-icon {
+  align-items: flex-start;
+}
+
+.banner.with-icon > .icon {
+  margin-top: 0.1em;
+}

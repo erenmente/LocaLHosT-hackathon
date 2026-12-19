@@ -1,6 +1,7 @@
 import { summary, type SessionState } from '../state/session'
 import { SUBJECTS, SUBJECT_ICONS, SUBJECT_LABELS } from '../components/subjects'
 import { SpeakButton } from '../components/SpeakButton'
+import { Icon } from '../components/Icon'
 
 type Props = {
   session: SessionState
@@ -26,8 +27,8 @@ export function DoneScreen({ session, lastMessage, onListen }: Props) {
         <p className="banner banner-warn">{lastMessage.replace(' Bugünkü planı bitirdin.', '')}</p>
       )}
       <section className="card stack center">
-        <p className="hero-icon" aria-hidden="true">
-          🌟
+        <p className="hero-icon hero-star">
+          <Icon name="star" />
         </p>
         <h2>Bugünkü planı bitirdin!</h2>
         <p className="score">
@@ -40,7 +41,7 @@ export function DoneScreen({ session, lastMessage, onListen }: Props) {
             return (
               <li key={subject} className={`plan-row plan-${subject}`}>
                 <span>
-                  <span aria-hidden="true">{SUBJECT_ICONS[subject]}</span> {SUBJECT_LABELS[subject]}
+                  <Icon name={SUBJECT_ICONS[subject]} /> {SUBJECT_LABELS[subject]}
                 </span>
                 <strong>
                   {s.correct}/{s.total}
@@ -53,7 +54,9 @@ export function DoneScreen({ session, lastMessage, onListen }: Props) {
           <p className="encourage">{message}</p>
           <SpeakButton text={`${result.total} sorudan ${result.correct} tanesini ilk denemede bildin. ${message}`} />
         </div>
-        <p className="muted">📻 Yarın yeni plan sesle gelecek.</p>
+        <p className="muted with-icon">
+          <Icon name="radio" /> Yarın yeni plan sesle gelecek.
+        </p>
         <button type="button" className="secondary" onClick={onListen}>
           Yeni planı dinle
         </button>

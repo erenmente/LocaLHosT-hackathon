@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { DEMO_PROFILES } from '../state/profiles'
 import { ChannelForm } from '../components/ChannelForm'
+import { Icon } from '../components/Icon'
 
 type Props = {
   channel: number | null
@@ -24,10 +25,13 @@ export function SettingsScreen({ channel, profileId, onChannel, onProfile, onRes
 
   return (
     <>
-      <h2>⚙ Ayarlar</h2>
+      <h2 className="with-icon">
+        <Icon name="settings" /> Ayarlar
+      </h2>
       {done && (
-        <p className="banner banner-ok" role="status">
-          ✅ {done}
+        <p className="banner banner-ok with-icon" role="status">
+          <Icon name="check" />
+          <span>{done}</span>
         </p>
       )}
 
@@ -35,7 +39,7 @@ export function SettingsScreen({ channel, profileId, onChannel, onProfile, onRes
         <h2>Yayın</h2>
         <p className="muted small">Yarım kalan plan silinmez; dinleme ekranından "Plana dön" ile geri gelirsin.</p>
         <button type="button" onClick={onListen}>
-          📻 Yeni yayın dinle
+          <Icon name="radio" /> Yeni yayın dinle
         </button>
       </section>
 
@@ -64,8 +68,8 @@ export function SettingsScreen({ channel, profileId, onChannel, onProfile, onRes
               setDone(`${p.label} yüklendi.`)
             }}
           >
-            <strong>
-              {profileId === p.id ? '✓ ' : ''}
+            <strong className="with-icon">
+              {profileId === p.id && <Icon name="check" />}
               {p.label}
             </strong>
             <span className="small">{p.description}</span>

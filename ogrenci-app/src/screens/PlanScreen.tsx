@@ -1,5 +1,6 @@
 import type { SessionState } from '../state/session'
 import { SUBJECTS, SUBJECT_ICONS, SUBJECT_LABELS } from '../components/subjects'
+import { Icon } from '../components/Icon'
 
 type Props = {
   session: SessionState
@@ -17,8 +18,8 @@ export function PlanScreen({ session, notice, onStart, onListen }: Props) {
     <>
       {notice && <p className="banner banner-info">{notice}</p>}
       <section className="card stack">
-        <p className="hero-icon" aria-hidden="true">
-          📋
+        <p className="hero-icon">
+          <Icon name="plan" />
         </p>
         <h2 className="center">{session.day}. gün planın hazır!</h2>
         <ul className="plan-list">
@@ -28,7 +29,7 @@ export function PlanScreen({ session, notice, onStart, onListen }: Props) {
             return (
               <li key={subject} className={`plan-row plan-${subject}`}>
                 <span>
-                  <span aria-hidden="true">{SUBJECT_ICONS[subject]}</span> {SUBJECT_LABELS[subject]}
+                  <Icon name={SUBJECT_ICONS[subject]} /> {SUBJECT_LABELS[subject]}
                 </span>
                 <strong>{count} soru</strong>
               </li>
@@ -37,7 +38,7 @@ export function PlanScreen({ session, notice, onStart, onListen }: Props) {
           {reviewCount > 0 && (
             <li className="plan-row plan-review">
               <span>
-                <span aria-hidden="true">🔁</span> Sana özel tekrar
+                <Icon name="repeat" /> Sana özel tekrar
               </span>
               <strong>{reviewCount} soru</strong>
             </li>
@@ -48,7 +49,7 @@ export function PlanScreen({ session, notice, onStart, onListen }: Props) {
           Başla
         </button>
         <button type="button" className="secondary" onClick={onListen}>
-          📻 Yeni yayın dinle
+          <Icon name="radio" /> Yeni yayın dinle
         </button>
       </section>
     </>

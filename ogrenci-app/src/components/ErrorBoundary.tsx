@@ -1,5 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react'
 import { loadState, resetState, saveState } from '../state/storage'
+import { Icon } from './Icon'
 
 type State = { failed: boolean }
 
@@ -33,8 +34,8 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
     return (
       <main className="app">
         <section className="card stack center">
-          <p className="hero-icon" aria-hidden="true">
-            🛠️
+          <p className="hero-icon">
+            <Icon name="tool" />
           </p>
           <h2>Bir sorun oldu</h2>
           <p>Uygulamayı yeniden başlatalım. Kanal numaran korunur, bugünkü plan silinir.</p>

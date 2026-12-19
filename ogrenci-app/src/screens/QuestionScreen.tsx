@@ -3,6 +3,7 @@ import type { Question } from '@shared/yanki/seed'
 import { currentQuestion, type SessionState } from '../state/session'
 import { SubjectBadge } from '../components/SubjectBadge'
 import { SpeakButton } from '../components/SpeakButton'
+import { Icon } from '../components/Icon'
 
 export type Feedback = { correct: boolean; message: string } | null
 
@@ -53,9 +54,9 @@ export function QuestionScreen({ session, feedback, onAnswer, onContinue }: Prop
       </div>
 
       {feedback && session.phase !== 'ipucu' && (
-        <p className={`banner ${feedback.correct ? 'banner-ok' : 'banner-warn'}`} role="status">
-          {feedback.correct ? '✅ ' : ''}
-          {feedback.message}
+        <p className={`banner with-icon ${feedback.correct ? 'banner-ok' : 'banner-warn'}`} role="status">
+          {feedback.correct && <Icon name="check" />}
+          <span>{feedback.message}</span>
         </p>
       )}
 
@@ -64,7 +65,10 @@ export function QuestionScreen({ session, feedback, onAnswer, onContinue }: Prop
       ) : (
         <>
           {session.phase === 'ara-soru' && session.hint && (
-            <p className="banner banner-hint">💡 {session.hint}</p>
+            <p className="banner banner-hint with-icon">
+              <Icon name="hint" />
+              <span>{session.hint}</span>
+            </p>
           )}
           {/* key: soru değişince giriş alanı ve elenen seçenekler sıfırlanır */}
           <QuestionCard
@@ -173,7 +177,9 @@ function HintCard({
   return (
     <section className="card stack hint-card" role="status">
       <div className="question-tags">
-        <span className="hint-title">💡 İpucu</span>
+        <span className="hint-title with-icon">
+          <Icon name="hint" /> İpucu
+        </span>
         <span className="spacer" />
         <SpeakButton text={hint} label="İpucunu sesli oku" />
       </div>

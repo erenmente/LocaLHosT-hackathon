@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useListener } from '../audio/useListener'
+import { Icon } from '../components/Icon'
 
 export type PacketSource = 'ses' | 'elle'
 
@@ -49,7 +50,7 @@ export function ListenScreen({ channel, notice, onPacket, onBackToPlan }: Props)
 
       {onBackToPlan && (
         <button type="button" className="secondary" onClick={onBackToPlan}>
-          ← Plana dön (yarım kalan plan)
+          <Icon name="back" /> Plana dön (yarım kalan plan)
         </button>
       )}
 
@@ -61,8 +62,8 @@ export function ListenScreen({ channel, notice, onPacket, onBackToPlan }: Props)
 
         {listening ? (
           <>
-            <div className="listen-pulse" aria-hidden="true">
-              👂
+            <div className="listen-pulse">
+              <Icon name="wave" />
             </div>
             <div className="meter" role="meter" aria-label="Ses seviyesi" aria-valuemin={0} aria-valuemax={100}
               aria-valuenow={meter}>
@@ -83,7 +84,9 @@ export function ListenScreen({ channel, notice, onPacket, onBackToPlan }: Props)
             }}
             disabled={listener.state === 'isteniyor'}
           >
-            <span aria-hidden="true">🎧</span>
+            <span>
+              <Icon name="mic" />
+            </span>
             {listener.state === 'isteniyor' ? 'Mikrofon izni bekleniyor…' : 'Dinlemeye başla'}
           </button>
         )}
