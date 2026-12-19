@@ -12,7 +12,8 @@ export function parseNumber(given: string): number | null {
   return /^\d{1,3}(\.\d{3})+$/.test(s) ? Number(s.replace(/\./g, "")) : null;
 }
 
-const normalize = (s: string) => s.trim().replace(/\s+/g, " ").toLocaleLowerCase("tr");
+/** Büyük-küçük harf korunur: yazım sorularında "izmir’de" yanlış, "İzmir’de" doğrudur. */
+const normalize = (s: string) => s.trim().replace(/\s+/g, " ");
 
 export function checkAnswer(q: Question, given: string): boolean {
   // Seçenekli sorular metin olarak, diğerleri sayı olarak karşılaştırılır

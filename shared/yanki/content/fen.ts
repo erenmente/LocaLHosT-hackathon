@@ -588,7 +588,7 @@ export const FEN_ITEMS: BankItem[] = [
   },
   {
     id: "fen-balon",
-    skill: "F.4.4.1.1",
+    skill: "F.4.4.3.1",
     skillNo: 90,
     text: "Şişirilen balonun içini dolduran havanın hâli nedir?",
     answer: "Gaz",
@@ -601,7 +601,7 @@ export const FEN_ITEMS: BankItem[] = [
   },
   {
     id: "fen-tane",
-    skill: "F.4.4.1.1",
+    skill: "F.4.4.3.1",
     skillNo: 90,
     text: "Pirinç taneleri kavanoza dökülünce yığının şekli değişti. Tek bir tane neden katı sayılır?",
     answer: "Kendi şeklini korur.",
@@ -614,7 +614,7 @@ export const FEN_ITEMS: BankItem[] = [
   },
   {
     id: "fen-kap",
-    skill: "F.4.4.1.1",
+    skill: "F.4.4.3.1",
     skillNo: 90,
     text: "Aynı miktar suyu geniş kaptan ince bardağa döktük. Hiç su dökülmedi. Hangisi değişti?",
     answer: "Suyun şekli",
@@ -627,7 +627,7 @@ export const FEN_ITEMS: BankItem[] = [
   },
   {
     id: "fen-pil",
-    skill: "F.4.6.1.1",
+    skill: "F.4.7.1.1",
     skillNo: 91,
     text: "Pilli el fenerinde ampulün yanması için enerjiyi hangi parça sağlar?",
     answer: "Pil",
@@ -640,7 +640,7 @@ export const FEN_ITEMS: BankItem[] = [
   },
   {
     id: "fen-baglanti",
-    skill: "F.4.6.1.1",
+    skill: "F.4.7.1.1",
     skillNo: 91,
     text: "Pilin yalnız bir ucuna bağlı kablo ampule gidiyor. Ampulün diğer ucu boş. Devreyi nasıl tamamlarsın?",
     answer: "Ampulün boş ucunu pilin diğer ucuna bağlarım.",
