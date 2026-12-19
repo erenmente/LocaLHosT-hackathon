@@ -5,10 +5,12 @@ type Props = {
   session: SessionState
   notice: string
   onStart: () => void
+  /** Planı silmeden dinleme ekranına geçer (ör. kayıttan yeni yayın). */
+  onListen: () => void
 }
 
 // Günlük plan özeti: gün, ders başına soru sayısı, kişisel tekrar soruları.
-export function PlanScreen({ session, notice, onStart }: Props) {
+export function PlanScreen({ session, notice, onStart, onListen }: Props) {
   const reviewCount = session.questions.filter((q) => q.review).length
 
   return (
@@ -44,6 +46,9 @@ export function PlanScreen({ session, notice, onStart }: Props) {
         <p className="muted center">Toplam {session.questions.length} soru. Acele etme, her soruyu dikkatle oku.</p>
         <button type="button" className="big" onClick={onStart}>
           Başla
+        </button>
+        <button type="button" className="secondary" onClick={onListen}>
+          📻 Yeni yayın dinle
         </button>
       </section>
     </>

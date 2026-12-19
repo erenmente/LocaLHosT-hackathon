@@ -3,16 +3,24 @@ import { listen } from '@shared/yanki/wave'
 
 export type ListenerState = 'kapali' | 'isteniyor' | 'dinliyor' | 'hata'
 
-/** Tarayıcı/WebView hatasını çocuğun yanındaki yetişkinin anlayacağı Türkçe metne çevirir. */
+/**
+ * Tarayıcı/WebView hatasını çocuğun yanındaki yetişkinin anlayacağı Türkçe metne çevirir.
+ * Ham (çoğu zaman İngilizce) hata metni asla gösterilmez. Her mesaj noktayla biten tam cümledir.
+ */
 function toMessage(e: unknown): string {
+  if (!globalThis.navigator?.mediaDevices?.getUserMedia)
+    return 'Bu cihazda mikrofon kullanılamıyor (https ya da APK gerekli).'
   const name = e instanceof Error || e instanceof DOMException ? e.name : ''
   if (name === 'NotAllowedError' || name === 'SecurityError' || name === 'PermissionDeniedError')
-    return 'Mikrofon izni verilmedi. Ayarlar → Uygulamalar → YANKI → İzinler'
+    return "Mikrofon izni verilmedi. Ayarlar → Uygulamalar → YANKI → İzinler'den mikrofona izin ver."
   if (name === 'NotFoundError' || name === 'DevicesNotFoundError') return 'Mikrofon bulunamadı.'
   if (name === 'NotReadableError' || name === 'TrackStartError')
     return 'Mikrofon başka bir uygulama tarafından kullanılıyor. O uygulamayı kapatıp tekrar deneyin.'
-  return e instanceof Error && e.message ? e.message : 'Dinleme başlatılamadı.'
+  return 'Dinleme başlatılamadı. Uygulamayı kapatıp açmayı deneyin.'
 }
+
+/** Dinleme sürerken (çözme sırasında) gelen hata: dinleme durmaz, yalnızca bilgi verilir. */
+const DECODE_ERROR = 'Ses çözülürken bir sorun oldu, dinlemeye devam ediliyor.'
 
 /**
  * Mikrofondan ggwave paketlerini dinler. Çözülen her metin onText'e gelir (paket doğrulaması çağıranda).
@@ -61,8 +69,8 @@ export function useListener(onText: (text: string) => void): {
         onLevel: (rms) => {
           if (sessionRef.current === session && mountedRef.current) setLevel(rms)
         },
-        onError: (e) => {
-          if (sessionRef.current === session && mountedRef.current) setError(toMessage(e))
+        onError: () => {
+          if (sessionRef.current === session && mountedRef.current) setError(DECODE_ERROR)
         },
       })
       // Bu arada stop() çağrıldı ya da bileşen kaldırıldıysa mikrofonu hemen bırak
@@ -84,6 +92,8 @@ export function useListener(onText: (text: string) => void): {
     mountedRef.current = true
     return () => {
       mountedRef.current = false
+      // Bilerek güncel değer: sessionRef DOM düğümü değil, bekleyen start()'ı geçersiz kılan sayaç
+      // oxlint-disable-next-line react-hooks/exhaustive-deps
       sessionRef.current++
       stopRef.current?.()
       stopRef.current = null

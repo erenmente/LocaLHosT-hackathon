@@ -83,9 +83,8 @@ export default function App() {
         message: `Kanal ${packet.channel} yayını duyuldu. Senin kanalın ${current.channel}, beklemeye devam.`,
       }
     }
-    if (current.seenPackets.includes(text)) {
-      return { kind: 'yoksay', message: source === 'elle' ? 'Bu planı zaten aldın.' : '' }
-    }
+    // Ses için de mesaj: kayıttan tekrar çalınca telefon sessizce yok saymasın, çocuk/öğretmen nedenini görsün
+    if (current.seenPackets.includes(text)) return { kind: 'yoksay', message: 'Bu planı zaten aldın.' }
     if (packet.template !== 'G') {
       return { kind: 'hata', message: 'Bu etkinlik türü bu uygulamada henüz yok. Günlük plan bekleniyor.' }
     }
@@ -160,6 +159,23 @@ export default function App() {
     setView(channel === null ? 'kanal' : 'dinle')
   }
 
+  // Oturumu silmeden dinleme ekranına geç. Yeni bir G paketi kabul edilirse yarım oturumun yerine geçer
+  // (o ana kadarki ilerleme zaten kaydedildi).
+  function goListen() {
+    stopSpeaking()
+    setFeedback(null)
+    setNotice('')
+    setSettingsOpen(false)
+    setView('dinle')
+  }
+
+  /** Yarım plan varsa dinleme ekranından ona dönüş: başlanmışsa soruya, başlanmamışsa plan özetine. */
+  function backToPlan() {
+    const session = savedRef.current.session
+    if (!session || session.phase === 'bitti') return
+    setView(session.index > 0 || session.results.length > 0 ? 'ders' : 'plan')
+  }
+
   function renderView() {
     const session = saved.session
     if (view === 'kanal' || saved.channel === null) return <ChannelScreen onSave={handleChannel} />
@@ -172,6 +188,7 @@ export default function App() {
             setNotice('')
             setView('ders')
           }}
+          onListen={goListen}
         />
       )
     }
@@ -188,14 +205,19 @@ export default function App() {
         <DoneScreen
           session={session}
           lastMessage={feedback && !feedback.correct ? feedback.message : ''}
-          onListen={() => {
-            setFeedback(null)
-            setView('dinle')
-          }}
+          onListen={goListen}
         />
       )
     }
-    return <ListenScreen channel={saved.channel} notice={notice} onPacket={handlePacket} />
+    const resumable = session !== null && session.phase !== 'bitti'
+    return (
+      <ListenScreen
+        channel={saved.channel}
+        notice={notice}
+        onPacket={handlePacket}
+        onBackToPlan={resumable ? backToPlan : undefined}
+      />
+    )
   }
 
   return (
@@ -214,6 +236,7 @@ export default function App() {
           onChannel={handleChannel}
           onProfile={handleProfile}
           onReset={handleReset}
+          onListen={goListen}
           onClose={() => setSettingsOpen(false)}
         />
       ) : (

@@ -10,9 +10,11 @@ type Props = {
   channel: number
   notice: string
   onPacket: (raw: string, source: PacketSource) => PacketOutcome
+  /** Yarım kalan plan varsa "Plana dön" düğmesi gösterilir (oturum silinmez). */
+  onBackToPlan?: () => void
 }
 
-export function ListenScreen({ channel, notice, onPacket }: Props) {
+export function ListenScreen({ channel, notice, onPacket, onBackToPlan }: Props) {
   const [status, setStatus] = useState<{ text: string; error: boolean } | null>(null)
   const [manual, setManual] = useState('')
   const [manualResult, setManualResult] = useState('')
@@ -27,10 +29,7 @@ export function ListenScreen({ channel, notice, onPacket }: Props) {
   })
   // Ham RMS küçük; çubuk için büyütülür
   const meter = Math.round(Math.min(1, listener.level * 5) * 100)
-  // Bilinen hatalar useListener'da Türkçeye çevrilir; bilinmeyen (İngilizce olabilir) hata yerine genel mesaj
-  const micError = listener.error.startsWith('Mikrofon')
-    ? listener.error
-    : 'Mikrofon açılamadı. Ayarlar → Uygulamalar → YANKI → İzinler'
+
 
   function submitManual(e: FormEvent) {
     e.preventDefault()
@@ -47,6 +46,12 @@ export function ListenScreen({ channel, notice, onPacket }: Props) {
   return (
     <>
       {notice && <p className="banner banner-info">{notice}</p>}
+
+      {onBackToPlan && (
+        <button type="button" className="secondary" onClick={onBackToPlan}>
+          ← Plana dön (yarım kalan plan)
+        </button>
+      )}
 
       <section className="card stack center">
         <h2>Günlük planını dinle</h2>
@@ -83,8 +88,12 @@ export function ListenScreen({ channel, notice, onPacket }: Props) {
           </button>
         )}
 
-        {listener.state === 'hata' && (
-          <p className="error">{micError}. Sonra tekrar dene.</p>
+        {/* useListener hataları hep Türkçe tam cümle; dinleme sürerken gelen çözme hatası da gösterilir */}
+        {listener.error && listener.state !== 'kapali' && (
+          <p className="error">
+            {listener.error}
+            {listener.state === 'hata' ? ' Sonra tekrar dene.' : ''}
+          </p>
         )}
         {status && <p className={status.error ? 'error' : 'muted'}>{status.text}</p>}
       </section>

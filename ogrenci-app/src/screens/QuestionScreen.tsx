@@ -1,10 +1,15 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import type { Question } from '@shared/yanki/seed'
 import { currentQuestion, type SessionState } from '../state/session'
 import { SubjectBadge } from '../components/SubjectBadge'
 import { SpeakButton } from '../components/SpeakButton'
 
 export type Feedback = { correct: boolean; message: string } | null
+
+/** Cevap/Anladım dokunuşundan sonra bu süre içindeki dokunuşlar yok sayılır (çift dokunuş yeni soruyu cevaplamasın). */
+const TAP_LOCK_MS = 500
+/** Ekrandaki soru/faz değişince kısa kilit (eski dokunuş yeni ekrana düşmesin). */
+const CHANGE_LOCK_MS = 300
 
 type Props = {
   session: SessionState
@@ -17,6 +22,20 @@ type Props = {
 export function QuestionScreen({ session, feedback, onAnswer, onContinue }: Props) {
   // Yanlış seçilen seçenekler ipucundan sonra da soluk kalsın (soru değişince sıfırlanır)
   const [tried, setTried] = useState<{ id: string; choices: string[] }>({ id: '', choices: [] })
+  const lockUntil = useRef(0)
+  const step = `${session.index}-${session.phase}`
+  useEffect(() => {
+    lockUntil.current = Math.max(lockUntil.current, Date.now() + CHANGE_LOCK_MS)
+  }, [step])
+
+  /** Kilit açıksa çalıştırır ve kilitler; kilitliyse dokunuşu yok sayar. */
+  function guarded(action: () => void) {
+    const now = Date.now()
+    if (now < lockUntil.current) return
+    lockUntil.current = now + TAP_LOCK_MS
+    action()
+  }
+
   const question = currentQuestion(session)
   if (!question) return null
   const total = session.questions.length
@@ -41,7 +60,7 @@ export function QuestionScreen({ session, feedback, onAnswer, onContinue }: Prop
       )}
 
       {session.phase === 'ipucu' ? (
-        <HintCard question={question} hint={session.hint ?? ''} hasStep={!!session.stepQuestion} onContinue={onContinue} />
+        <HintCard question={question} hint={session.hint ?? ''} hasStep={!!session.stepQuestion} onContinue={() => guarded(onContinue)} />
       ) : (
         <>
           {session.phase === 'ara-soru' && session.hint && (
@@ -53,13 +72,15 @@ export function QuestionScreen({ session, feedback, onAnswer, onContinue }: Prop
             question={question}
             isStep={session.phase === 'ara-soru'}
             tried={tried.id === question.id ? tried.choices : []}
-            onAnswer={(given) => {
-              if (question.choices) {
-                const id = question.id
-                setTried((t) => ({ id, choices: t.id === id ? [...t.choices, given] : [given] }))
-              }
-              onAnswer(given)
-            }}
+            onAnswer={(given) =>
+              guarded(() => {
+                if (question.choices) {
+                  const id = question.id
+                  setTried((t) => ({ id, choices: t.id === id ? [...t.choices, given] : [given] }))
+                }
+                onAnswer(given)
+              })
+            }
           />
         </>
       )}

@@ -8,11 +8,12 @@ type Props = {
   onChannel: (channel: number) => void
   onProfile: (id: string) => void
   onReset: () => void
+  onListen: () => void
   onClose: () => void
 }
 
-// A9 ayarlar: kanal değiştir, demo profili seç, ilerlemeyi sıfırla (onaylı).
-export function SettingsScreen({ channel, profileId, onChannel, onProfile, onReset, onClose }: Props) {
+// A9 ayarlar: kanal değiştir, yeni yayın dinle, demo profili seç, ilerlemeyi sıfırla (onaylı).
+export function SettingsScreen({ channel, profileId, onChannel, onProfile, onReset, onListen, onClose }: Props) {
   const [confirmReset, setConfirmReset] = useState(false)
   const [done, setDoneText] = useState('')
   // Bildirim üstte görünür; ekran aşağı kaydırılmışsa başa dön
@@ -29,6 +30,14 @@ export function SettingsScreen({ channel, profileId, onChannel, onProfile, onRes
           ✅ {done}
         </p>
       )}
+
+      <section className="card stack">
+        <h2>Yayın</h2>
+        <p className="muted small">Yarım kalan plan silinmez; dinleme ekranından "Plana dön" ile geri gelirsin.</p>
+        <button type="button" onClick={onListen}>
+          📻 Yeni yayın dinle
+        </button>
+      </section>
 
       <section className="card stack">
         <h2>Kanal</h2>

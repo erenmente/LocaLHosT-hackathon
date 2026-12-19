@@ -84,6 +84,48 @@ test("eksik ya da yanlış tipte alanlar varsayılanla birleşir", () => {
   });
 });
 
+const goodQuestion = { id: "mat-top-35-27", subject: "mat", skill: "M.4.1.2.1", text: "35 + 27 = ?", answer: "62" };
+const goodSession = {
+  packetRaw: "Y1|7|1|G|1,4,12,2,10,5,5,3,8492|47",
+  day: 12,
+  questions: [goodQuestion, { ...goodQuestion, id: "fen-1", subject: "fen", text: "Soru?", answer: "A", choices: ["A", "B"] }],
+  index: 1,
+  phase: "ipucu",
+  hint: "İpucu",
+  stepQuestion: null,
+  firstTry: false,
+  results: [],
+};
+
+test("geçerli oturum korunur", () => {
+  fakeStorage({ [KEY]: JSON.stringify({ ...empty, channel: 7, session: goodSession }) });
+  assert.deepEqual(loadState().session, goodSession);
+  // bitmiş oturumda index = soru sayısı olabilir
+  const done = { ...goodSession, index: 2, phase: "bitti" };
+  fakeStorage({ [KEY]: JSON.stringify({ ...empty, session: done }) });
+  assert.deepEqual(loadState().session, done);
+});
+
+test("bozuk oturum (faz, index, soru biçimi) atılır, kanal korunur", () => {
+  const bad = [
+    { ...goodSession, phase: "bilinmeyen" },
+    { ...goodSession, index: -1 },
+    { ...goodSession, index: 5 },
+    { ...goodSession, index: 2, phase: "soru" }, // bitmemiş ama gösterilecek soru yok
+    { ...goodSession, questions: [{ ...goodQuestion, answer: 62 }] },
+    { ...goodSession, questions: [{ ...goodQuestion, subject: "muzik" }] },
+    { ...goodSession, questions: [{ ...goodQuestion, text: undefined }] },
+    { ...goodSession, questions: [null] },
+    { ...goodSession, stepQuestion: { id: "x" } },
+  ];
+  for (const session of bad) {
+    fakeStorage({ [KEY]: JSON.stringify({ ...empty, channel: 7, session }) });
+    const loaded = loadState();
+    assert.equal(loaded.session, null, JSON.stringify(session).slice(0, 80));
+    assert.equal(loaded.channel, 7);
+  }
+});
+
 test("seenPackets en fazla 50 kayıt tutar (en yeniler)", () => {
   fakeStorage();
   const many = Array.from({ length: 80 }, (_, i) => `p${i}`);

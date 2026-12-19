@@ -68,7 +68,7 @@ async function encodeOnce(text: string, sampleRate: number, volume: number): Pro
   if (!encoder || encoder.rate !== sampleRate) {
     if (encoder) ggwave.free(encoder.id);
     encoder = null; // createInstance hata verirse serbest bırakılmış örnek kalmasın
-    encoder ={ rate: sampleRate, id: createInstance(ggwave, sampleRate, ggwave.GGWAVE_OPERATING_MODE_TX) };
+    encoder = { rate: sampleRate, id: createInstance(ggwave, sampleRate, ggwave.GGWAVE_OPERATING_MODE_TX) };
   }
   const vol = Math.max(1, Math.min(100, Math.round(volume)));
   const bytes = ggwave.encode(encoder.id, text, ggwave.ProtocolId.GGWAVE_PROTOCOL_AUDIBLE_FAST, vol);
@@ -255,7 +255,7 @@ export async function listen(
   opts: { onLevel?: (rms0to1: number) => void; onError?: (e: Error) => void } = {},
 ): Promise<() => void> {
   if (!globalThis.navigator?.mediaDevices?.getUserMedia) {
-    throw new Error("Bu cihazda mikrofon erişimi yok.");
+    throw new Error("Bu cihazda mikrofon kullanılamıyor (https ya da APK gerekli).");
   }
   const ggwave = await loadGgwave();
   const AC = getAudioContextClass();

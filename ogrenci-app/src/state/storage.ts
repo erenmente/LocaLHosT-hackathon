@@ -64,13 +64,36 @@ function cleanProgress(v: unknown): Progress {
   return out;
 }
 
+const PHASES = new Set(["soru", "ipucu", "ara-soru", "bitti"]);
+const SUBJECTS = new Set(["mat", "turkce", "fen"]);
+
+/** Soru ekranın çökmeden çizebileceği biçimde mi? (eski sürümün kaydı ya da elle bozulmuş veri) */
+function isQuestion(q: unknown): boolean {
+  return (
+    isObject(q) &&
+    typeof q.id === "string" &&
+    typeof q.text === "string" &&
+    typeof q.answer === "string" &&
+    typeof q.subject === "string" &&
+    SUBJECTS.has(q.subject) &&
+    (q.choices === undefined || (Array.isArray(q.choices) && q.choices.every((c) => typeof c === "string")))
+  );
+}
+
 function cleanSession(v: unknown): SessionState | null {
   if (!isObject(v)) return null;
   const ok =
     typeof v.packetRaw === "string" &&
     Array.isArray(v.questions) &&
+    v.questions.every(isQuestion) &&
     Number.isInteger(v.index) &&
+    (v.index as number) >= 0 &&
+    (v.index as number) <= v.questions.length &&
     typeof v.phase === "string" &&
+    PHASES.has(v.phase) &&
+    // bitmemiş oturumda gösterilecek bir soru olmalı (yoksa boş ekran kalır)
+    (v.phase === "bitti" || (v.index as number) < v.questions.length) &&
+    (v.stepQuestion == null || isQuestion(v.stepQuestion)) &&
     Array.isArray(v.results);
   return ok ? (v as unknown as SessionState) : null;
 }
