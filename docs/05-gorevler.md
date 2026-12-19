@@ -1,6 +1,7 @@
 # YANKI AI — Görev tablosu
 
 > Saatler 19–20 Aralık, Türkiye saati. "Bitiş" o görevin en geç bitmesi gereken saat. Öncelik: **P0** demo için şart, **P1** demoyu güçlendirir, **P2** zaman kalırsa.
+> **Takip GitHub Issues'ta:** her görev bir issue (#2–#34), başlıkta görev kodu var (ör. `[M4]`). Etiketler: `mali`, `apk`, `eren`, `ortak`, `P0`/`P1`/`P2`. Görevi alan kendini assign etsin, işi kapatan PR'a `Closes #<no>` yazsın. Bu tablo ilk plan, güncel durum için issue'lara bakın.
 > Durum: ⬜ başlamadı · 🔄 sürüyor · ✅ bitti · ⚠️ sorun var
 
 ## Kilometre taşları
