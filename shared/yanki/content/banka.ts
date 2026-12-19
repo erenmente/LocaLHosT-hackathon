@@ -1,4 +1,5 @@
 import { seededRandom } from "../protocol";
+import { kazanimBul } from "../seed/kazanimlar";
 import type { Question } from "../seed/types";
 import { FEN_ITEMS } from "./fen";
 import { TURKCE_ITEMS } from "./turkce";
@@ -39,9 +40,14 @@ export const QUESTION_BANK: Record<"turkce" | "fen", Question[]> = {
 export function validateBank(): string[] {
   const errors: string[] = [];
   const ids = new Set<string>();
+  // Kazanım numarası ham maddelerde duruyor; kod ve ders tabloyla çapraz kontrol edilir
+  const skillNos = new Map([...TURKCE_ITEMS, ...FEN_ITEMS].map((i) => [i.id, i.skillNo]));
   for (const q of [...QUESTION_BANK.turkce, ...QUESTION_BANK.fen]) {
     if (ids.has(q.id)) errors.push(`Yinelenen id: ${q.id}`);
     ids.add(q.id);
+    const k = kazanimBul(skillNos.get(q.id) ?? -1);
+    if (!k) errors.push(`${q.id}: kazanım numarası tabloda yok`);
+    else if (k.kod !== q.skill || k.ders !== q.subject) errors.push(`${q.id}: kod ${q.skill}, tabloda no ${k.no} için ${k.kod} (${k.ders})`);
     if (new Set(q.choices).size !== 4 || !q.choices!.includes(q.answer)) errors.push(`${q.id}: seçenekler hatalı`);
     for (const c of q.choices!) if (c !== q.answer && !q.choiceHints?.[c]) errors.push(`${q.id}: "${c}" için ipucu yok`);
   }
