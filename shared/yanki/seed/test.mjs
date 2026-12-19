@@ -196,3 +196,17 @@ test("kesirler: her kazanımda 1000 soru, tek doğru seçenek ve her yanlışa i
     }
   }
 });
+
+test("öğretmen cümlesi forma çevrilir, model bozuk veri verse de form protokole uyar", async () => {
+  const { toPlanForm } = await import("../content/plan-istemi.ts");
+  const { aciklama, ...form } = toPlanForm("on matematik beş fen sorusu, çıkarma ağırlıklı", { odak: "toplama", zorluk: "kolay" });
+  assert.deepEqual(form, { sinif: 4, zorluk: 1, mat: 10, turkce: 0, fen: 5, odak: 2 });
+  assert.match(aciklama, /10 matematik, 5 fen.*çıkarma/);
+  const broken = [null, "x", [], { odak: 9, zorluk: "uzman" }];
+  for (const text of ["", "0 soru", "99 matematik 99 fen", "sadece fen", "matematik yok, fen yok, türkçe yok"])
+    for (const model of broken) {
+      const p = toPlanForm(text, model);
+      const params = [1, p.sinif, 1, p.zorluk, p.mat, p.turkce, p.fen, p.odak, 1];
+      assert.ok(decodePacket(encodePacket({ channel: 7, seq: 1, template: "G", params })).ok, text);
+    }
+});
