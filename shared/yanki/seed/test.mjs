@@ -1,0 +1,198 @@
+// Öğrenme motoru testleri. Paket kurmadan çalışır (Node 22.18+): node shared/yanki/seed/test.mjs
+import assert from "node:assert/strict";
+import { registerHooks } from "node:module";
+import test from "node:test";
+
+// Kaynak dosyalar uzantısız import kullanıyor (Next.js ve Vite böyle çözer), Node için .ts ekle
+registerHooks({
+  resolve(specifier, context, next) {
+    const bare = specifier.startsWith(".") && !/\.\w+$/.test(specifier);
+    return next(bare ? `${specifier}.ts` : specifier, context);
+  },
+});
+
+const { buildDailyPlan, updateProgress, checkAnswer, diagnose, mathQuestion } = await import("./index.ts");
+const { ureticiler } = await import("./kesirler.ts");
+const { decodePacket, encodePacket } = await import("../protocol.ts");
+
+const packet = (p = {}) => {
+  const v = { gun: 12, zorluk: 2, mat: 10, odak: 3, tohum: 8492, ...p };
+  return { channel: 7, seq: 1, template: "G", params: [1, 4, v.gun, v.zorluk, v.mat, 5, 5, v.odak, v.tohum] };
+};
+const mathOf = (plan) => plan.filter((q) => q.subject === "mat");
+const type = (op, a, b, given) => diagnose(mathQuestion(op, a, b), String(given))?.errorType ?? null;
+
+/** Cevabı motordan bağımsız olarak, ekranda görünen metinden hesaplar */
+function solve(text) {
+  const [, a, sign, b] = text.match(/^(\d+) ([+−×÷]) (\d+) = \?$/);
+  const [x, y] = [Number(a), Number(b)];
+  return { "+": x + y, "−": x - y, "×": x * y, "÷": x / y }[sign];
+}
+
+test("35 + 27 = 52: elde ipucu ve ara soru", () => {
+  const d = diagnose(mathQuestion("top", 35, 27), "52");
+  assert.equal(d.errorType, "elde");
+  assert.match(d.hint, /5 \+ 7 = 12/);
+  assert.equal(d.stepQuestion.answer, "1");
+  assert.ok(checkAnswer(d.stepQuestion, "1"));
+});
+
+test("bilinen hatalar doğru teşhis ediliyor", () => {
+  assert.equal(type("top", 35, 27, 512), "elde-yazma");
+  assert.equal(type("top", 35, 27, 26), "basamak");
+  assert.equal(type("top", 35, 27, 8), "islem");
+  assert.equal(type("top", 187, 256, 333), "elde"); // iki elde de unutulmuş (443)
+  assert.equal(type("top", 187, 256, 343), "elde"); // yalnızca yüzlere giden elde
+  assert.equal(type("top", 187, 256, 433), "elde"); // yalnızca onlara giden elde
+  assert.equal(type("cik", 42, 17, 35), "onluk-bozma");
+  assert.equal(type("cik", 523, 148, 425), "onluk-bozma"); // doğrusu 375
+  assert.equal(type("cik", 523, 148, 385), "onluk-eksiltme");
+  assert.equal(type("carp", 7, 8, 48), "carpim-tablosu");
+  assert.equal(type("carp", 7, 8, 63), "carpim-tablosu");
+  assert.equal(type("carp", 24, 3, 62), "elde"); // doğrusu 72
+  assert.equal(type("carp", 34, 12, 102), "basamak-kaydirma"); // doğrusu 408
+  assert.equal(type("bol", 56, 8, 6), "bolme-yakin");
+});
+
+test("doğru, anlamsız ve nedeni bilinmeyen cevapta teşhis yok", () => {
+  for (const given of ["62", " 062 ", "", "abc", "999", "-62", "6.2"]) assert.equal(type("top", 35, 27, given), null);
+});
+
+test("cevap yazımı esnek kabul ediliyor", () => {
+  const q = mathQuestion("top", 1200, 34);
+  assert.ok(checkAnswer(q, "1.234") && checkAnswer(q, " 1234 ") && checkAnswer(q, "01234"));
+  assert.ok(!checkAnswer(q, "") && !checkAnswer(q, "12.34") && !checkAnswer(q, "1235"));
+});
+
+test("aynı paket aynı planı verir; gün ya da tohum değişince plan değişir", () => {
+  const plan = buildDailyPlan(packet());
+  const viaSound = decodePacket(encodePacket(packet()));
+  assert.deepEqual(buildDailyPlan(viaSound.packet), plan);
+  assert.equal(mathOf(plan).length, 10);
+  assert.notDeepEqual(buildDailyPlan(packet({ gun: 13 })), plan);
+  assert.notDeepEqual(buildDailyPlan(packet({ gun: 11, tohum: 8493 })), plan);
+});
+
+test("demo paketinin ilk sorusu 35 + 27 (üreteç değişirse yeni tohum seçilmeli)", () => {
+  const demo = decodePacket("Y1|7|1|G|1,4,12,2,10,5,5,3,22347|07");
+  assert.ok(demo.ok);
+  assert.equal(buildDailyPlan(demo.packet)[0].text, "35 + 27 = ?");
+});
+
+test("odak: soruların yarısı çarpma", () => {
+  assert.equal(buildDailyPlan(packet()).filter((q) => q.math?.op === "carp").length, 5);
+});
+
+test("kişisel tekrar ortak soruları değiştirmez", () => {
+  const common = buildDailyPlan(packet());
+  let progress = {};
+  for (const ok of [true, true, false, false, false])
+    progress = updateProgress(progress, mathQuestion("carp", 7, 8), ok); // çarpma %40
+  const personal = buildDailyPlan(packet(), progress);
+  const extra = personal.filter((q) => q.review);
+  assert.equal(extra.length, 3);
+  assert.ok(extra.every((q) => q.math.op === "carp"));
+  assert.deepEqual(personal.filter((q) => !q.review), common);
+  assert.equal(new Set(personal.map((q) => q.id)).size, personal.length);
+});
+
+test("ara soru ilerlemeye sayılmaz, eski ilerleme nesnesi değişmez", () => {
+  const before = {};
+  const q = mathQuestion("top", 35, 27);
+  assert.equal(updateProgress(before, diagnose(q, "52").stepQuestion, true), before);
+  assert.deepEqual(updateProgress(before, q, false), { "M.4.1.2.1": { correct: 0, total: 1 } });
+  assert.deepEqual(before, {});
+});
+
+test("toplu kontrol: üretilen her soru doğru, sınırlar içinde ve tekrarsız", (t) => {
+  let questions = 0;
+  let diagnosed = 0;
+  for (let i = 0; i < 1500; i++) {
+    const zorluk = (i % 3) + 1;
+    const plan = mathOf(buildDailyPlan(packet({ gun: (i % 366) + 1, zorluk, mat: 20, odak: i % 5, tohum: i * 43 })));
+    assert.equal(plan.length, 20);
+    assert.equal(new Set(plan.map((q) => q.id)).size, 20, "planda tekrar var");
+    for (const q of plan.filter((x) => x.math)) {
+      questions++;
+      const correct = solve(q.text);
+      assert.ok(Number.isInteger(correct) && correct > 0 && correct <= 9999, q.text);
+      assert.equal(q.answer, String(correct), q.text);
+      assert.equal(diagnose(q, q.answer), null);
+      const near = [1, 10, 100, 1000].flatMap((n) => [correct - n, correct + n]);
+      for (const given of near) {
+        const d = diagnose(q, String(given));
+        if (!d) continue;
+        diagnosed++;
+        assert.ok(!/undefined|NaN|null/.test(d.hint + (d.stepQuestion?.text ?? "")), `${q.text} ${given}: ${d.hint}`);
+        if (d.stepQuestion) assert.match(d.stepQuestion.answer, /^\d+$/);
+        // Toplama ve çıkarmada ipucu cevabı ele vermemeli. 20'den küçük cevaplar
+        // ipucundaki rakam ve basamak toplamlarıyla rastlantıyla aynı olabilir.
+        if ((q.math.op === "top" || q.math.op === "cik") && correct >= 20)
+          assert.ok(!d.hint.match(/\d+/g)?.includes(q.answer), `${q.text} → ${d.hint}`);
+      }
+    }
+  }
+  t.diagnostic(`${questions} soru ve ${diagnosed} teşhis kontrol edildi`);
+});
+
+test("odak yoksa kesirler de gelir, odak varken gelmez", () => {
+  const fractions = (odak) => mathOf(buildDailyPlan(packet({ odak }))).filter((q) => q.skill in ureticiler);
+  assert.equal(fractions(0).length, 2);
+  assert.equal(fractions(3).length, 0);
+});
+
+test("kesirde zayıf çocuğa kesir tekrarı gelir", () => {
+  const q = ureticiler["M.4.1.7.1"](42);
+  let progress = {};
+  for (const ok of [true, false, false]) progress = updateProgress(progress, q, ok);
+  const extra = buildDailyPlan(packet(), progress).filter((x) => x.review);
+  assert.deepEqual(extra.map((x) => x.skill), Array(3).fill("M.4.1.7.1"));
+});
+
+/** "2 tam 3/7", "5/9" ya da "60" → [pay, payda]. Kesirler tam sayılarla karşılaştırılır, yuvarlama hatası olmaz. */
+function fraction(s) {
+  const [, whole, top, bottom] = s.match(/^(?:(\d+) tam )?(\d+)(?:\/([1-9]\d*))?$/);
+  const d = Number(bottom ?? 1);
+  return [Number(whole ?? 0) * d + Number(top), d];
+}
+const compare = (x, y) => x[0] * y[1] - y[0] * x[1];
+
+/** Seçenek, ekranda görünen soruya göre doğru mu? Üretecin iç değerleri kullanılmaz. */
+function isRight(q, choice) {
+  const inText = (q.text.match(/\d+\/\d+/g) ?? []).map(fraction);
+  if (q.skill === "M.4.1.6.1") {
+    const bars = q.text.split("\n")[1];
+    const shaded = bars.match(/■/g).length;
+    return q.text.includes("tam sayılı") === choice.includes(" tam ") && compare(fraction(choice), [shaded, bars.indexOf("]") - 1]) === 0;
+  }
+  if (q.skill === "M.4.1.6.2" || q.skill === "M.4.1.6.4") {
+    const list = choice.split(" < ").map(fraction);
+    const sameSet = inText.every((x) => list.some((y) => compare(x, y) === 0));
+    return list.length === 3 && sameSet && compare(list[0], list[1]) < 0 && compare(list[1], list[2]) < 0;
+  }
+  if (q.skill === "M.4.1.6.3") {
+    const [total, top, bottom] = q.text.match(/\d+/g).map(Number);
+    return Number(choice) * bottom === total * top;
+  }
+  const [[a, d], [b, d2]] = inText;
+  assert.equal(d, d2, "paydalar eşit olmalı");
+  return compare(fraction(choice), [/−|sildi/.test(q.text) ? a - b : a + b, d]) === 0;
+}
+
+test("kesirler: her kazanımda 1000 soru, tek doğru seçenek ve her yanlışa ipucu", () => {
+  for (const [code, generate] of Object.entries(ureticiler)) {
+    for (let seed = 0; seed < 1000; seed++) {
+      const q = generate(seed);
+      const where = `${code} tohum ${seed}`;
+      assert.deepEqual(generate(seed), q, where);
+      assert.equal(q.skill, code);
+      assert.equal(new Set(q.choices.map((c) => c.split(" < ").map((s) => { const [p, d] = fraction(s); return p / d; }).join())).size, 4, where);
+      assert.deepEqual(q.choices.filter((c) => isRight(q, c)), [q.answer], where);
+      assert.ok(checkAnswer(q, q.answer), where);
+      for (const c of q.choices.filter((x) => x !== q.answer)) {
+        assert.ok(!checkAnswer(q, c), where);
+        assert.ok(diagnose(q, c)?.hint, where);
+      }
+    }
+  }
+});
