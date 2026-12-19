@@ -4,7 +4,7 @@ import test from "node:test";
 import { decodePacket, encodePacket } from "@shared/yanki/protocol";
 import { daysBetween, nextOfflinePacket, todayKey } from "../src/state/calendar.ts";
 
-const DEMO_RAW = "Y1|7|1|G|1,4,12,2,10,5,5,3,22347|07";
+const DEMO_RAW = "daBfunQwbO6L"; // kanal 7, paket 1, G 1,4,12,2,10,5,5,3,22347 (kısa Y2 biçimi)
 
 test("todayKey yerel tarihi YYYY-MM-DD verir", () => {
   assert.equal(todayKey(new Date(2026, 11, 20, 23, 59)), "2026-12-20");

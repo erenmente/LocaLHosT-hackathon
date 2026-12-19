@@ -58,23 +58,26 @@ sequenceDiagram
     Tel->>Tel: İlerleme kaydedilir, zayıf konular sonraki plana eklenir
 ```
 
-## 3. Ses paketi biçimi (v1)
+## 3. Ses paketi biçimi (Y2, kısa)
 
-ggwave metin taşıdığı için paket okunabilir ASCII'dir. ~34 bayt, ggwave'in hızlı protokolünde yaklaşık 2–4 saniye (ölçülecek).
+ggwave metin taşıdığı için paket ASCII'dir. **12 karakter**, ggwave hızlı protokolünde tek tekrar ≈1,6 sn (eski 34 karakterlik Y1: ≈2,9 sn; ölçüm `ogrenci-app/tests/wave.test.mjs`). 3 tekrar + aralar ≈5,7 sn.
 
 ```
-Y1|<kanal>|<paket>|<tür>|<p1,p2,...>|<sağlama>
-Y1|7|1|G|1,4,12,2,10,5,5,3,8492|47
+4$({nM5TQq]y      ← kanal 7, paket 1, G, 1,4,12,2,10,5,5,3,8492
 ```
+
+Aşağıdaki alanların hepsi (kanal, paket, tür, parametreler) tek bir sayıya karışık tabanla paketlenir (her alan yalnızca kendi aralığı kadar yer kaplar), arkasına CRC-8 ve sürüm hanesi eklenir, sayı Z85 alfabesiyle (85 karakter: rakam, harf ve `.-:+=^!/*?&<>()[]{}@%$#`) 12 haneye yazılır. Büyük/küçük harf önemlidir. Kod: `encodePacket` / `decodePacket`.
+
+Eski okunabilir biçim (Y1, ~34 karakter) hâlâ **çözülür** (eski .wav kayıtları, elle giriş): `Y1|7|1|G|1,4,12,2,10,5,5,3,8492|47`. `encodePacketLong` onu üretir. Öğretmen panelinde "Eski uzun biçim" kutusu işaretlenirse yayın bu biçimle yapılır (yedek ve karşılaştırma için). Kısa biçimden önceki kod `paket-34-karakter` git etiketinde durur.
 
 | Alan | Anlam |
 |---|---|
-| `Y1` | Biçim sürümü. Farklı sürüm gelirse "uygulamayı güncelle" denir |
+| sürüm | Paketin son hanesinde. Farklı sürüm gelirse "uygulamayı güncelle" denir |
 | kanal | 0–255, öğretmenin sınıf kodu. Öğrenci ilk açılışta bir kez girer. Başka sınıfın yayını yok sayılır (radyoda farklı sınıflar arka arkaya yayınlanabilir) |
 | paket | 0–255, her yeni yayında +1. Aynı paket 3 kez gelir, telefon tekrarları yok sayar |
 | tür | `G` günlük plan, `T` telafi (P2) |
-| parametreler | Virgülle ayrılmış tam sayılar, sıra aşağıda |
-| sağlama | CRC-8, 2 hane hex. Tutmazsa plan **açılmaz**, "tekrar dinleniyor" yazar |
+| parametreler | Tam sayılar, sıra aşağıda |
+| sağlama | CRC-8. Tutmazsa plan **açılmaz**, "tekrar dinleniyor" yazar (tek karakter bozulmasının hepsi yakalanır, testte) |
 
 **`G` günlük plan parametreleri (sırayla):**
 
