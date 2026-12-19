@@ -81,7 +81,8 @@ async function askOllama({ prompt, system, images = [], json, maxTokens }: AskOp
         messages: [{ role: "system", content: system ?? "Türkçe, sade ve yaşa uygun bir dille cevap ver." }, userMessage],
         format: json ? "json" : undefined,
         stream: false,
-        options: maxTokens ? { num_predict: maxTokens } : undefined,
+        // Aynı soru her seferinde aynı cevabı versin diye rastgelelik kapalı
+        options: { temperature: 0, seed: 42, ...(maxTokens ? { num_predict: maxTokens } : {}) },
       }),
       signal: AbortSignal.timeout(OLLAMA_TIMEOUT_MS),
     });

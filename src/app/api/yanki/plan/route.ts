@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import { ask } from "@/lib/ai";
-import { checkPlan, keywordPlan, sanitizePlan } from "@/lib/yanki-plan";
+import { applyTextOverrides, checkPlan, describePlan, keywordPlan, sanitizePlan } from "@/lib/yanki-plan";
+
+// Aynı cümle her zaman aynı planı versin: başarılı yapay zekâ cevapları bellekte tutulur
+const cache = new Map<string, { params: ReturnType<typeof sanitizePlan>["params"]; aciklama: string }>();
+const cacheKey = (text: string) => text.toLocaleLowerCase("tr").replace(/\s+/g, " ").trim();
 
 export const maxDuration = 60;
 
@@ -37,13 +41,24 @@ export async function POST(request: Request) {
   if (!text) return NextResponse.json({ ok: false, error: "Plan cümlesi (text) boş olamaz." }, { status: 400 });
   if (text.length > 500) return NextResponse.json({ ok: false, error: "Cümle çok uzun (en fazla 500 karakter)." }, { status: 400 });
 
+  const key = cacheKey(text);
+  const cached = cache.get(key);
+  if (cached) return NextResponse.json({ ok: true, source: "ai", ...cached });
+
   let warning: string | undefined;
   try {
     const result = await ask({ prompt: `Öğretmen: "${text}"\nCevap:`, system: SYSTEM, json: true, maxTokens: 300 });
     if (result.json === undefined) throw new Error("Model geçerli JSON döndürmedi.");
     const plan = sanitizePlan(result.json);
+    // Cümlede açıkça yazanlar modelin tahmininden önce gelir:
+    // sınıf yalnızca "4. sınıf" / "sınıf 4" kalıbından, ders sayıları "8 matematik" gibi ifadelerden
+    const fixed = applyTextOverrides(plan.params, text);
+    if (JSON.stringify(fixed) !== JSON.stringify(plan.params)) plan.aciklama = describePlan(fixed);
+    plan.params = fixed;
     const invalid = checkPlan(plan.params);
     if (invalid) throw new Error(invalid);
+    cache.set(key, { params: plan.params, aciklama: plan.aciklama });
+    if (cache.size > 100) cache.delete(cache.keys().next().value!);
     return NextResponse.json({ ok: true, source: "ai", params: plan.params, aciklama: plan.aciklama });
   } catch (error) {
     warning = error instanceof Error ? error.message : "Yapay zekâ cevap vermedi.";
