@@ -5,6 +5,8 @@
  * Kodlar MEB 2018 Öğretim Programı biçimindedir; metinler kısaltılmıştır.
  * `dogrulandi: true` olanlar MEB 4. sınıf konu-kazanım tablosuyla karşılaştırıldı. Matematikteki dört işlem kodları
  * motorla (shared/yanki/content/kazanimlar.ts) aynıdır: toplama M.4.1.2.1, çıkarma M.4.1.3.1, çarpma M.4.1.4.1, bölme M.4.1.5.1.
+ * Fen kodları (F.4.3.1.1, F.4.4.3.1, F.4.7.1.1) MEB 2018 Fen Bilimleri 4. sınıf programı kopyalarıyla doğrulandı
+ * (Sakarya ÖDM fen4.pdf, MEB okul sitesi fenbilgisidersi4.pdf). Not: eski F.4.4.1.1 ve F.4.6.1.1 kodları yanlıştı (F.4.6 = İnsan ve Çevre).
  */
 
 export type Ders = "mat" | "turkce" | "fen";
@@ -78,9 +80,9 @@ export const KAZANIMLAR: Kazanim[] = [
   { no: 86, kod: "F.4.2.1.2", ders: "fen", unite: "Besinlerimiz", metin: "Su ve minerallerin bütün besinlerde bulunduğu çıkarımını yapar.", uretec: "banka", oncelik: 2, dogrulandi: true },
   { no: 87, kod: "F.4.2.1.3", ders: "fen", unite: "Besinlerimiz", metin: "Sağlıklı yaşam için besinlerin tazeliğinin ve doğallığının önemini tartışır.", uretec: "banka", oncelik: 1, dogrulandi: true },
   { no: 88, kod: "F.4.2.1.4", ders: "fen", unite: "Besinlerimiz", metin: "İnsan sağlığı ile dengeli beslenmeyi ilişkilendirir.", uretec: "banka", oncelik: 0, dogrulandi: true },
-  { no: 89, kod: "F.4.3.1.1", ders: "fen", unite: "Kuvvetin Etkileri", metin: "Kuvvetin cisimlerin hareketine ve şekline etkisini örneklerle açıklar.", uretec: "banka", oncelik: 1, dogrulandi: false },
-  { no: 90, kod: "F.4.4.1.1", ders: "fen", unite: "Maddenin Özellikleri", metin: "Maddenin katı, sıvı ve gaz hallerini özellikleriyle karşılaştırır.", uretec: "banka", oncelik: 1, dogrulandi: false },
-  { no: 91, kod: "F.4.6.1.1", ders: "fen", unite: "Basit Elektrik Devreleri", metin: "Pil, ampul ve kablo ile basit bir elektrik devresini açıklar.", uretec: "banka", oncelik: 2, dogrulandi: false },
+  { no: 89, kod: "F.4.3.1.1", ders: "fen", unite: "Kuvvetin Etkileri", metin: "Kuvvetin, cisimlere hareket kazandırmasına ve cisimlerin şekillerini değiştirmesine yönelik deneyler yapar.", uretec: "banka", oncelik: 1, dogrulandi: true },
+  { no: 90, kod: "F.4.4.3.1", ders: "fen", unite: "Maddenin Özellikleri", metin: "Maddelerin hâllerine ait temel özellikleri karşılaştırır.", uretec: "banka", oncelik: 1, dogrulandi: true },
+  { no: 91, kod: "F.4.7.1.1", ders: "fen", unite: "Basit Elektrik Devreleri", metin: "Basit elektrik devresini oluşturan devre elemanlarını işlevleri ile tanır.", uretec: "banka", oncelik: 2, dogrulandi: true },
 ];
 
 /** no → kazanım */
