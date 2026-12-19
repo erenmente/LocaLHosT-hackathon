@@ -1,7 +1,8 @@
 # Proje bağlamı (ekip için ortak)
 
-Doğu Anadolu Hackathon'26, tema: **Eğitim Eşitliğinde Yapay Zeka**. 3 kişilik ekip, teslim 20 Aralık 12.00.
-Ürün fikri: **[FİKİR NETLEŞİNCE BURAYA 2-3 CÜMLE YAZIN]**
+Doğu Anadolu Hackathon'26, tema: **Eğitim Eşitliğinde Yapay Zeka**. 3 kişilik ekip, kod 20 Aralık 13.00'te biter, sunum 16.00.
+Ürün: **YANKI AI**. Afet sonrası internet ve baz istasyonu yokken ilkokul/ortaokul eğitimini sürdürmek. Öğretmen laptopundaki yerel model (Ollama) etkinlik hazırlar, etkinlik ~20 baytlık bir komut olarak **ses sinyaliyle** (ggwave) sınıftaki telefonlara yayınlanır. Telefon (uçak modunda PWA) etkinliği yerelde kurar, cevaplar QR kart + kamerayla toplanır.
+**Önce `docs/01-plan.md`'yi oku** (kapsam, iş dağılımı, saatler). Mimari: `docs/02-mimari.md`. Kod 20 Ara 13.00'te biter, sunum 16.00.
 
 ## Kurallar
 - Arayüz metinleri ve kod yorumları Türkçe. Kod (değişken, fonksiyon) adları İngilizce.
@@ -31,6 +32,8 @@ Doğu Anadolu Hackathon'26, tema: **Eğitim Eşitliğinde Yapay Zeka**. 3 kişil
 | UI kit | `src/components/ui` → Button, Input, Textarea, Select, Label, Card, CardTitle, Badge, Alert, EmptyState |
 | Panel çerçevesi | `src/components/app-shell.tsx` |
 | Örnek AI + ses kartı | `src/components/ai-playground.tsx` (kopyalayıp uyarla) |
+| **YANKI ses paketi sözleşmesi** (ORTAK) | `src/lib/yanki/protocol.ts` → `encodePacket`, `decodePacket`, `TEMPLATES`, `validateParams`, `seededRandom`, `encodeAnswer` |
+| YANKI planı, mimari, test/demo, jüri | `docs/01-plan.md`, `docs/02-mimari.md`, `docs/03-test-ve-demo.md`, `docs/04-degerlendirme.md` |
 
 ## Kalıplar
 - Yeni panel sayfası: `src/app/ogretmen/xyz/page.tsx` içinde `const user = await requireRole("ogretmen")` ve `<AppShell user={user}>`.
@@ -39,7 +42,14 @@ Doğu Anadolu Hackathon'26, tema: **Eğitim Eşitliğinde Yapay Zeka**. 3 kişil
 - Supabase .env boşsa uygulama **demo modunda** çalışır: giriş kapalı, paneller açık. Sunumda internet sorunu olursa bu yedek.
 
 ## Ekip / iş bölümü
-- [İsim 1]: ...
-- [İsim 2]: ...
-- [İsim 3]: ...
+Ayrıntı ve dosya listesi: `docs/01-plan.md` bölüm 5.
+- Kişi A ([İsim]): ses (ggwave gönder/dinle), service worker çevrimdışı önbellek, kamera ile QR tarama → `src/lib/yanki/audio.ts`, `qr.ts`, `src/components/yanki/listener.tsx`, `qr-scanner.tsx`, `public/sw.js`
+- Kişi B ([İsim]): öğrenci `/dinle` sayfası, etkinlik motoru, pizza SVG, sesli mod → `src/app/dinle/`, `src/lib/yanki/activities/`, `src/components/yanki/activity/`
+- Eren: öğretmen paneli, Ollama + `/api/yanki/*`, Vercel, sunum → `src/app/ogretmen/`, `src/app/api/yanki/`, `src/lib/ai.ts`
+
+## YANKI kuralları
+- Yapay zekâ yalnızca şablon + parametre **önerir**; paket her zaman `validateParams` ile doğrulanır, geçersizse kural tabanlı yedek çalışır.
+- Öğrenci tarafı (`/dinle`) girişsizdir ve internetsiz çalışmalıdır: sunucu verisi, Supabase veya `/api` çağrısı kullanma.
+- ggwave ve kamera kodları yalnızca tarayıcıda: `"use client"` + `await import(...)`.
+- AI için API kredisi yok: varsayılan sağlayıcı Ollama (`http://localhost:11434`, model `OLLAMA_MODEL`).
 Aynı dosyada çakışmamak için her kişi kendi rol paneli klasöründe çalışsın, ortak dosyalara (`lib/`, `components/ui`) dokunmadan önce ekibe haber verin.
