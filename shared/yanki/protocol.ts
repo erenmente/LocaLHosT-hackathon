@@ -1,13 +1,16 @@
 /**
  * YANKI ses paketi sözleşmesi (ORTAK DOSYA).
  * Öğretmen tarafı encodePacket ile paket üretir, öğrenci tarafı decodePacket ile çözer.
- * Biçim: Y1|<kanal>|<paket>|<tür>|<p1,p2,...>|<crc8 hex>
- * Örnek: Y1|7|1|G|1,4,12,2,10,5,5,3,8492|47
+ * Biçim (Y2, kısa): 12 karakter. Kanal, paket no, tür, parametreler, CRC-8 ve sürüm tek bir sayıya
+ * karışık tabanla paketlenir, Z85 alfabesiyle (85 karakter, | ve boşluk yok) yazılır. Örnek: kanal 7, paket 1, G 1,4,12,2,10,5,5,3,8492 → "4$({nM5TQq]y"
+ * Eski biçim (Y1, ~34 karakter, okunabilir): Y1|7|1|G|1,4,12,2,10,5,5,3,8492|47. decodePacket ikisini de açar.
  * Hem öğretmen paneli (Next.js) hem öğrenci APK'sı (ogrenci-app) bu dosyayı kullanır.
  * Ayrıntı: docs/02-mimari.md. Değiştirmeden önce ekibe haber verin.
  */
 
-export const PACKET_VERSION = "Y1";
+export const PACKET_VERSION = "Y2";
+/** Okunabilir eski biçim. Yalnızca çözülür (eski kayıtlar, elle giriş) ve karşılaştırma testi için üretilir. */
+export const LEGACY_PACKET_VERSION = "Y1";
 
 export type TemplateCode = "G" | "T";
 
@@ -89,19 +92,97 @@ export function validateParams(template: string, params: number[]): string | nul
   return null;
 }
 
-export function encodePacket(p: Packet): string {
+/** Eski, okunabilir Y1 biçimi (~34 karakter). Ses süresi karşılaştırması (KT0) için tutuldu. */
+export function encodePacketLong(p: Packet): string {
   const error = validateParams(p.template, p.params);
   if (error) throw new Error(error);
-  const body = [PACKET_VERSION, p.channel & 0xff, p.seq & 0xff, p.template, p.params.join(",")].join("|");
+  const body = [LEGACY_PACKET_VERSION, p.channel & 0xff, p.seq & 0xff, p.template, p.params.join(",")].join("|");
   return `${body}|${crc8(body).toString(16).toUpperCase().padStart(2, "0")}`;
 }
 
+// ---- Kısa biçim (Y2) ----
+// Sayı = ((veri * 256) + crc8) * 4 + sürüm hanesi. Veri, karışık tabanlı: önce tür, sonra kanal, paket, parametreler
+// (her parametre kendi aralığı kadar yer kaplar). Sayı 12 haneli 85 tabanında, en anlamlı hane önde yazılır.
+const ALPHABET = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ.-:+=^!/*?&<>()[]{}@%$#"; // Z85
+const BASE = BigInt(ALPHABET.length);
+export const SHORT_PACKET_LENGTH = 12;
+const VERSION_RADIX = BigInt(4);
+const VERSION_DIGIT = BigInt(2); // Y2. Biçim değişirse artır; eski uygulama "güncelle" der.
+const TEMPLATE_ORDER: TemplateCode[] = ["G", "T"]; // sıra değişmez, yeni tür sona eklenir
+const TEMPLATE_RADIX = BigInt(4);
+const BYTE = BigInt(256);
+const MAX_VALUE = BASE ** BigInt(SHORT_PACKET_LENGTH);
+
+/** Hep 12 karakterlik kısa paket üretir. Öğretmen paneli ve test vericisi bunu yayınlar. */
+export function encodePacket(p: Packet): string {
+  const error = validateParams(p.template, p.params);
+  if (error) throw new Error(error);
+  const spec = TEMPLATES[p.template];
+  // Veriyi en anlamlı alandan başlayarak biriktir (son parametre en anlamlı)
+  let data = BigInt(0);
+  for (let i = spec.params.length - 1; i >= 0; i--) {
+    const { min, max } = spec.params[i];
+    data = data * BigInt(max - min + 1) + BigInt(p.params[i] - min);
+  }
+  data = data * BYTE + BigInt(p.seq & 0xff);
+  data = data * BYTE + BigInt(p.channel & 0xff);
+  data = data * TEMPLATE_RADIX + BigInt(TEMPLATE_ORDER.indexOf(p.template));
+  let value = (data * BYTE + BigInt(shortCrc(data))) * VERSION_RADIX + VERSION_DIGIT;
+  if (value >= MAX_VALUE) throw new Error("Paket 12 karaktere sığmadı."); // aralıklar büyütülürse uyarır
+  let out = "";
+  for (let i = 0; i < SHORT_PACKET_LENGTH; i++) {
+    out = ALPHABET[Number(value % BASE)] + out;
+    value /= BASE;
+  }
+  return out;
+}
+
+function shortCrc(data: bigint): number {
+  return crc8(`${PACKET_VERSION}:${data.toString(36)}`);
+}
+
 export function decodePacket(raw: string): DecodeResult {
-  const parts = raw.trim().split("|");
-  if (parts.length !== 6) return { ok: false, reason: "bicim", message: "Paket biçimi tanınmadı." };
-  const [version, channel, seq, template, params, checksum] = parts;
-  if (version !== PACKET_VERSION)
+  const text = raw.trim();
+  if (text.startsWith(`${LEGACY_PACKET_VERSION}|`)) return decodeLegacy(text);
+  if (text.includes("|"))
     return { ok: false, reason: "surum", message: "Bu paket farklı bir sürümden. Uygulamayı güncelleyin." };
+  if (text.length !== SHORT_PACKET_LENGTH) return { ok: false, reason: "bicim", message: "Paket biçimi tanınmadı." };
+  let value = BigInt(0);
+  for (const ch of text) {
+    const digit = ALPHABET.indexOf(ch);
+    if (digit < 0) return { ok: false, reason: "bicim", message: "Paket biçimi tanınmadı." };
+    value = value * BASE + BigInt(digit);
+  }
+  if (value % VERSION_RADIX !== VERSION_DIGIT)
+    return { ok: false, reason: "surum", message: "Bu paket farklı bir sürümden. Uygulamayı güncelleyin." };
+  value /= VERSION_RADIX;
+  const checksum = Number(value % BYTE);
+  let data = value / BYTE;
+  if (checksum !== shortCrc(data))
+    return { ok: false, reason: "saglama", message: "Paket bozuk geldi, tekrar dinleniyor." };
+  const template = TEMPLATE_ORDER[Number(data % TEMPLATE_RADIX)];
+  data /= TEMPLATE_RADIX;
+  if (!template) return { ok: false, reason: "sablon", message: "Bu etkinlik şablonu cihazda yüklü değil." };
+  const channel = Number(data % BYTE);
+  data /= BYTE;
+  const seq = Number(data % BYTE);
+  data /= BYTE;
+  const params: number[] = [];
+  for (const { min, max } of TEMPLATES[template].params) {
+    const radix = BigInt(max - min + 1);
+    params.push(Number(data % radix) + min);
+    data /= radix;
+  }
+  if (data !== BigInt(0)) return { ok: false, reason: "bicim", message: "Paket biçimi tanınmadı." };
+  const error = validateParams(template, params);
+  if (error) return { ok: false, reason: "parametre", message: error };
+  return { ok: true, packet: { channel, seq, template, params } };
+}
+
+function decodeLegacy(text: string): DecodeResult {
+  const parts = text.split("|");
+  if (parts.length !== 6) return { ok: false, reason: "bicim", message: "Paket biçimi tanınmadı." };
+  const [, channel, seq, template, params, checksum] = parts;
   const body = parts.slice(0, 5).join("|");
   if (parseInt(checksum, 16) !== crc8(body))
     return { ok: false, reason: "saglama", message: "Paket bozuk geldi, tekrar dinleniyor." };

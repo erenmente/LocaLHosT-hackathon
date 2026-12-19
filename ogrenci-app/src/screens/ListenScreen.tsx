@@ -112,8 +112,8 @@ export function ListenScreen({ channel, notice, onPacket, onBackToPlan }: Props)
               setManual(e.target.value)
               setManualResult('')
             }}
-            placeholder="Y1|7|1|G|1,4,12,2,10,5,5,3,8492|47"
-            autoCapitalize="characters"
+            placeholder="4$({nM5TQq]y"
+            autoCapitalize="off"
             autoCorrect="off"
             autoComplete="off"
             spellCheck={false}
