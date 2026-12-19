@@ -68,7 +68,7 @@ ggwave metin taşıdığı için paket ASCII'dir. **12 karakter**, ggwave hızl�
 
 Aşağıdaki alanların hepsi (kanal, paket, tür, parametreler) tek bir sayıya karışık tabanla paketlenir (her alan yalnızca kendi aralığı kadar yer kaplar), arkasına CRC-8 ve sürüm hanesi eklenir, sayı Z85 alfabesiyle (85 karakter: rakam, harf ve `.-:+=^!/*?&<>()[]{}@%$#`) 12 haneye yazılır. Büyük/küçük harf önemlidir. Kod: `encodePacket` / `decodePacket`.
 
-Eski okunabilir biçim (Y1, ~34 karakter) hâlâ **çözülür** (eski .wav kayıtları, elle giriş): `Y1|7|1|G|1,4,12,2,10,5,5,3,8492|47`. `encodePacketLong` onu üretir, yalnızca karşılaştırma için.
+Eski okunabilir biçim (Y1, ~34 karakter) hâlâ **çözülür** (eski .wav kayıtları, elle giriş): `Y1|7|1|G|1,4,12,2,10,5,5,3,8492|47`. `encodePacketLong` onu üretir. Öğretmen panelinde "Eski uzun biçim" kutusu işaretlenirse yayın bu biçimle yapılır (yedek ve karşılaştırma için). Kısa biçimden önceki kod `paket-34-karakter` git etiketinde durur.
 
 | Alan | Anlam |
 |---|---|

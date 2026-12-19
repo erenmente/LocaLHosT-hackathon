@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { encodePacket, TEMPLATES, validateParams, type Packet } from "@shared/yanki/protocol";
+import { encodePacket, encodePacketLong, TEMPLATES, validateParams, type Packet } from "@shared/yanki/protocol";
 import { buildDailyPlan, type Question, type Subject } from "@shared/yanki/seed";
 import { Alert, Badge, Button, Card, CardTitle, Input, Label, Select, Textarea } from "@/components/ui";
 import { cn } from "@/lib/cn";
@@ -111,6 +111,8 @@ export function PlanStudio() {
   const [published, setPublished] = useState<LogEntry | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
   const [showAdvanced, setShowAdvanced] = useState(false);
+  // Paket biçimi: kısa (12 karakter, varsayılan) ya da eski uzun Y1 (34 karakter). Öğrenci uygulaması ikisini de açar.
+  const [longFormat, setLongFormat] = useState(false);
 
   // Tarayıcıya özgü değerler (bugünün günü, rastgele tohum, kayıtlı kanal/paket no) yalnızca istemcide
   useEffect(() => {
@@ -151,7 +153,10 @@ export function PlanStudio() {
     () => (error ? null : { channel: toInt(form.kanal), seq: toInt(form.seq), template: "G", params }),
     [error, form.kanal, form.seq, params],
   );
-  const packetText = useMemo(() => (packet ? encodePacket(packet) : ""), [packet]);
+  const packetText = useMemo(
+    () => (packet ? (longFormat ? encodePacketLong(packet) : encodePacket(packet)) : ""),
+    [packet, longFormat],
+  );
   const questions = useMemo(() => (packet ? buildDailyPlan(packet, {}) : []), [packet]);
 
   async function askAi() {
@@ -365,7 +370,13 @@ export function PlanStudio() {
           <div className="rounded-xl bg-foreground p-4 text-white">
             <div className="mb-1 flex items-center justify-between text-xs text-white/60">
               <span>Ses paketi</span>
-              {packetText && <span>{new TextEncoder().encode(packetText).length} bayt</span>}
+              <span className="flex items-center gap-3">
+                <label className="flex cursor-pointer items-center gap-1">
+                  <input type="checkbox" checked={longFormat} onChange={(e) => setLongFormat(e.target.checked)} />
+                  Eski uzun biçim
+                </label>
+                {packetText && <span>{new TextEncoder().encode(packetText).length} bayt</span>}
+              </span>
             </div>
             <p className="font-mono text-lg break-all sm:text-xl">
               {ready ? packetText || "Plan geçersiz, formu düzeltin." : "Hazırlanıyor…"}
