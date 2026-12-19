@@ -616,6 +616,42 @@ input::placeholder {
   color: var(--brand-deep);
 }
 
+/* T paketi: ders notları (kutu çizimleri için satırlar korunur) */
+.lesson-notes {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: not;
+}
+
+.lesson-notes li {
+  counter-increment: not;
+  position: relative;
+  padding: 14px 16px 14px 52px;
+  border-radius: 16px;
+  background: var(--brand-soft);
+  font-size: 1.05rem;
+  line-height: 1.5;
+  white-space: pre-line;
+}
+
+.lesson-notes li::before {
+  content: counter(not);
+  position: absolute;
+  top: 12px;
+  left: 14px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  background: var(--brand);
+  color: #fff;
+  font-weight: 700;
+}
+
 /* --- Gün sonu --- */
 .stars {
   display: flex;

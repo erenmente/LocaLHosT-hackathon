@@ -1,5 +1,6 @@
 import { QUESTION_BANK } from "../content/banka";
 import { MATH_SKILLS } from "../content/kazanimlar";
+import { lessonForPacket } from "../lessons";
 import { seededRandom, type Packet } from "../protocol";
 import { ureticiler as kesirler, type FractionCode } from "./kesirler";
 import { ureticiler as olcme, type MeasurementCode } from "./olcme";
@@ -80,11 +81,19 @@ function weakestTopic(progress: Progress, includeMeasurements: boolean): MathOp 
 }
 
 /**
- * Günlük plan paketinden (tür G) soru listesini üretir.
+ * T paketi yalnızca seçilen dersin alıştırmalarını, G paketi günlük planı üretir.
  * Ortak sorular yalnızca pakete bağlıdır, her telefonda aynıdır. Kişisel tekrar soruları
  * (`review: true`) ilerlemeye göre matematiğin sonuna eklenir ve ortak soruları değiştirmez.
  */
 export function buildDailyPlan(packet: Packet, progress: Progress = {}): Question[] {
+  if (packet.template === "T") {
+    const lesson = lessonForPacket(packet);
+    if (!lesson) return [];
+    const [, , , count, seed] = packet.params;
+    const rng = seededRandom(seed);
+    const seen = new Set<string>();
+    return Array.from({ length: count }, () => generateChoice(rng, lesson.skill, seen));
+  }
   if (packet.template !== "G") return [];
   const [, grade, day, level, mathCount, turkishCount, scienceCount, focus, seed] = packet.params;
   // Gün ile tohum ayrı ayrı etki etsin: (tohum 10, gün 2) ile (tohum 11, gün 1) farklı plan verir
