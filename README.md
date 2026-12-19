@@ -1,11 +1,11 @@
-# localhost-hackathon
+# LocaLHosT-hackathon
 
 Doğu Anadolu Hackathon'26 için başlangıç iskeleti: Next.js 16 + Tailwind + PWA, Supabase giriş, öğretmen/öğrenci/veli panelleri, Claude API ve tarayıcı içi ses (TTS/STT).
 
 ## Hızlı başlangıç (her ekip üyesi)
 ```bash
-git clone https://github.com/erenmente/localhost-hackathon.git
-cd localhost-hackathon
+git clone https://github.com/erenmente/LocaLHosT-hackathon.git
+cd LocaLHosT-hackathon
 npm install
 cp .env.example .env.local   # değerleri ekipten al
 npm run dev                  # http://localhost:3000
@@ -27,7 +27,7 @@ npm run dev                  # http://localhost:3000
 3. Hız/maliyet: `LLM_EFFORT=low` hızlıdır; daha kaliteli cevap için `medium`.
 
 **3. Vercel**
-1. vercel.com → GitHub ile giriş → Add New Project → `localhost-hackathon` reposunu seç.
+1. vercel.com → GitHub ile giriş → Add New Project → `LocaLHosT-hackathon` reposunu seç.
 2. Environment Variables: `.env.example`'daki tüm anahtarları gir → Deploy.
 3. Çıkan adresi Supabase'deki Site URL'e yaz.
 4. Ekip üyelerini Vercel'e eklemene gerek yok; `main`'e her push otomatik yayınlanır.
