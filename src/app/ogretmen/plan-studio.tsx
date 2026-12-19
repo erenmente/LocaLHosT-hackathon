@@ -2,10 +2,12 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { encodePacket, encodePacketLong, TEMPLATES, validateParams, type Packet } from "@shared/yanki/protocol";
+import { createLessonPacket, LESSONS } from "@shared/yanki/lessons";
 import { buildDailyPlan, type Question, type Subject } from "@shared/yanki/seed";
 import { Alert, Badge, Button, Card, CardTitle, Input, Label, Select, Textarea } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { playPacket } from "./broadcast";
+import { LessonPreview, ModeSwitch, type Mode } from "./lesson-parts";
 
 /** Formdaki alanlar. Değerler metin olarak tutulur, böylece kutu geçici olarak boş kalabilir. */
 type FormKey = "kanal" | "seq" | "kutuphane" | "sinif" | "gun" | "zorluk" | "mat" | "turkce" | "fen" | "odak" | "tohum";
@@ -47,6 +49,7 @@ const LS_SEQ = "yanki.paketNo";
 const LS_LOG = "yanki.sonYayinlar";
 
 type LogEntry = { time: string; packet: string; mode: "ggwave" | "yok" };
+
 
 type AiResponse =
   | {
@@ -114,6 +117,12 @@ export function PlanStudio() {
   // Paket biçimi: kısa (12 karakter, varsayılan) ya da eski uzun Y1 (34 karakter). Öğrenci uygulaması ikisini de açar.
   const [longFormat, setLongFormat] = useState(false);
 
+  // Kesir dersi (T paketi): konu notları + o konunun alıştırmaları
+  const [mode, setMode] = useState<Mode>("plan");
+  const [lessonNo, setLessonNo] = useState<number>(LESSONS[0]?.no ?? 12);
+  const [lessonCount, setLessonCount] = useState("5");
+  const lesson = LESSONS.find((l) => l.no === lessonNo) ?? LESSONS[0];
+
   // Tarayıcıya özgü değerler (bugünün günü, rastgele tohum, kayıtlı kanal/paket no) yalnızca istemcide
   useEffect(() => {
     let savedLog: LogEntry[] = [];
@@ -146,18 +155,36 @@ export function PlanStudio() {
   const error = useMemo(() => {
     if (!inRange(form.kanal, 0, 255)) return "Kanal 0–255 arasında olmalı.";
     if (!inRange(form.seq, 0, 255)) return "Paket no 0–255 arasında olmalı.";
+    if (mode === "ders") {
+      if (!inRange(lessonCount, 1, 20)) return "Alıştırma sayısı 1–20 arasında olmalı.";
+      if (!inRange(form.tohum, 0, 65535)) return "Soru tohumu 0–65535 arasında olmalı.";
+      return null;
+    }
     if (!inRange(form.mat, 0, 20)) return "Matematik soru sayısı 0–20 arasında olmalı.";
     if (!inRange(form.turkce, 0, 20)) return "Türkçe soru sayısı 0–20 arasında olmalı.";
     if (!inRange(form.fen, 0, 20)) return "Fen soru sayısı 0–20 arasında olmalı.";
     if (!inRange(form.gun, 1, 366)) return "Gün no 1–366 arasında olmalı.";
     if (!inRange(form.tohum, 0, 65535)) return "Soru tohumu 0–65535 arasında olmalı.";
     return validateParams("G", params);
-  }, [form, params]);
+  }, [form, params, mode, lessonCount]);
 
-  const packet: Packet | null = useMemo(
-    () => (error ? null : { channel: toInt(form.kanal), seq: toInt(form.seq), template: "G", params }),
-    [error, form.kanal, form.seq, params],
-  );
+  const packet: Packet | null = useMemo(() => {
+    if (error) return null;
+    const channel = toInt(form.kanal);
+    const seq = toInt(form.seq);
+    if (mode === "plan") return { channel, seq, template: "G", params };
+    try {
+      return createLessonPacket({
+        channel,
+        seq,
+        lessonNo: lesson.no,
+        questionCount: toInt(lessonCount),
+        seed: toInt(form.tohum),
+      });
+    } catch {
+      return null;
+    }
+  }, [error, form.kanal, form.seq, form.tohum, params, mode, lesson, lessonCount]);
   const packetText = useMemo(
     () => (packet ? (longFormat ? encodePacketLong(packet) : encodePacket(packet)) : ""),
     [packet, longFormat],
@@ -289,6 +316,81 @@ export function PlanStudio() {
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
       <div className="space-y-6">
+        <ModeSwitch mode={mode} onChange={setMode} />
+
+        {mode === "ders" && (
+          <Card className="p-6">
+            <StepTitle n={1}>Dersi seç</StepTitle>
+            <p className="mb-4 text-subtle">
+              Telefon önce konu notlarını gösterir, öğrenci okuyunca o konunun alıştırmalarına geçer. Notlar ve sorular
+              telefonda hazır; ses yalnızca hangi dersin açılacağını taşır.
+            </p>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {LESSONS.map((l) => (
+                <button
+                  key={l.no}
+                  type="button"
+                  onClick={() => setLessonNo(l.no)}
+                  aria-pressed={l.no === lesson.no}
+                  className={cn(
+                    "rounded-2xl border-2 p-4 text-left transition",
+                    l.no === lesson.no ? "border-brand bg-brand/10" : "border-line bg-white hover:border-brand/40",
+                  )}
+                >
+                  <span className="block text-sm font-medium text-subtle">{l.skill}</span>
+                  <span className="mt-1 block text-lg font-semibold leading-snug">{l.title}</span>
+                </button>
+              ))}
+            </div>
+            <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+              <div>
+                <Label htmlFor="f-ders-soru">Alıştırma sayısı</Label>
+                <Input
+                  id="f-ders-soru"
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  max={20}
+                  value={lessonCount}
+                  onChange={(e) => setLessonCount(e.target.value)}
+                  aria-invalid={!inRange(lessonCount, 1, 20)}
+                  className={cn("tabular-nums", !inRange(lessonCount, 1, 20) && "border-red-400 bg-red-50")}
+                />
+              </div>
+              {numberField("kanal", "Kanal (sınıf no)", 0, 255)}
+              <div className="col-span-2 sm:col-span-1">
+                <Label htmlFor="f-ders-tohum">Soru tohumu</Label>
+                <div className="flex gap-2">
+                  <Input
+                    id="f-ders-tohum"
+                    type="number"
+                    min={0}
+                    max={65535}
+                    value={form.tohum}
+                    onChange={(e) => setField("tohum", e.target.value)}
+                    className="min-w-0 tabular-nums"
+                  />
+                  <Button
+                    variant="secondary"
+                    onClick={() => setField("tohum", String(randomSeed()))}
+                    aria-label="Tohumu yenile"
+                    className="shrink-0 px-3 text-lg"
+                  >
+                    ↻
+                  </Button>
+                </div>
+              </div>
+            </div>
+            {error && ready && (
+              <Alert tone="danger" className="mt-4 text-base">
+                <span className="font-semibold">Ders geçersiz:</span> {error}
+              </Alert>
+            )}
+          </Card>
+        )}
+
+        {mode === "plan" && (
+        <>
         {/* 1. Yapay zekâya sor */}
         <Card className="p-6">
           <StepTitle n={1} hint="İsteğe bağlı">
@@ -446,6 +548,8 @@ export function PlanStudio() {
             </Alert>
           )}
         </Card>
+        </>
+        )}
 
         <Card className="p-6">
           <CardTitle>Son yayınlar</CardTitle>
@@ -475,9 +579,16 @@ export function PlanStudio() {
       <div className="space-y-6 lg:sticky lg:top-20">
         {/* 3. Önizle ve yayınla */}
         <Card className="border-2 border-brand/50 p-6 shadow-md">
-          <StepTitle n={3}>Yayınla</StepTitle>
+          <StepTitle n={mode === "ders" ? 2 : 3}>Yayınla</StepTitle>
 
-          {packet && (
+          {packet && mode === "ders" && (
+            <div className="mb-4 flex flex-wrap gap-2">
+              <SummaryChip>Kesir dersi</SummaryChip>
+              <SummaryChip>{lesson.notes.length} not + {questions.length} alıştırma</SummaryChip>
+              <SummaryChip>Kanal {packet.channel}</SummaryChip>
+            </div>
+          )}
+          {packet && mode === "plan" && (
             <div className="mb-4 flex flex-wrap gap-2">
               <SummaryChip>{questions.length} soru</SummaryChip>
               <SummaryChip>{form.sinif}. sınıf</SummaryChip>
@@ -489,7 +600,7 @@ export function PlanStudio() {
 
           <div className="rounded-2xl bg-foreground p-5 text-white">
             <div className="mb-3 flex items-center justify-between text-sm text-white/60">
-              <span>Ses paketi</span>
+              <span>{published && !publishing ? "Sıradaki paket" : "Ses paketi"}</span>
               {packetText && (
                 <span className="tabular-nums">
                   {new TextEncoder().encode(packetText).length} bayt · Paket no {packet?.seq}
@@ -501,7 +612,7 @@ export function PlanStudio() {
             ) : packetText ? (
               <PacketChars text={packetText} />
             ) : (
-              <p className="text-xl text-amber-300">Plan geçersiz. Soldaki formu düzeltin.</p>
+              <p className="text-xl text-amber-300">{mode === "ders" ? "Ders" : "Plan"} geçersiz. Soldaki formu düzeltin.</p>
             )}
             {publishing && <SoundWave />}
           </div>
@@ -525,8 +636,8 @@ export function PlanStudio() {
               {published.mode === "ggwave" ? (
                 <Alert tone="success" className="text-base">
                   <span className="font-semibold">✓ Yayın tamamlandı.</span> Paket{" "}
-                  <span className="font-mono">{published.packet}</span> 3 kez çalındı. Dinleyen telefonlar planı açmış
-                  olmalı.
+                  <span className="font-mono">{published.packet}</span> 3 kez çalındı. Dinleyen telefonlar{" "}
+                  {mode === "ders" ? "dersi" : "planı"} açmış olmalı.
                 </Alert>
               ) : (
                 <div className="rounded-2xl border-2 border-amber-300 bg-amber-50 p-4">
@@ -545,6 +656,9 @@ export function PlanStudio() {
           )}
         </Card>
 
+        {mode === "ders" && <LessonPreview notes={lesson.notes} questions={questions} />}
+
+        {mode === "plan" && (
         <Card className="p-6">
           <CardTitle className="mb-1">Öğrencinin göreceği sorular</CardTitle>
           <p className="mb-4 text-sm text-subtle">
@@ -586,6 +700,7 @@ export function PlanStudio() {
             </>
           )}
         </Card>
+        )}
       </div>
     </div>
   );
@@ -667,7 +782,7 @@ function SoundWave() {
   );
 }
 
-function QuestionItem({ q, n }: { q: Question; n: number }) {
+export function QuestionItem({ q, n }: { q: Question; n: number }) {
   return (
     <li className="rounded-xl bg-muted px-3 py-2.5">
       <div className="flex gap-2">

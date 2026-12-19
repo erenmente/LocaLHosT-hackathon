@@ -32,13 +32,21 @@ export type SessionState = {
   stepQuestion: Question | null;
   firstTry: boolean;
   results: Attempt[];
+  /** T paketiyle gelen ders: sorulardan önce okunacak konu notları. Günlük planda yok. */
+  lesson?: { title: string; notes: string[] } | null;
 };
 
 const PRAISE = ["Harika!", "Çok güzel!", "Aferin sana!", "Süpersin!", "Doğru bildin!"];
 
-export function startSession(packet: Packet, packetRaw: string, progress: Progress): SessionState {
+export function startSession(
+  packet: Packet,
+  packetRaw: string,
+  progress: Progress,
+  lesson: SessionState["lesson"] = null,
+): SessionState {
   const questions = buildDailyPlan(packet, progress);
   return {
+    lesson,
     packetRaw,
     day: packet.params[2] ?? 0,
     questions,

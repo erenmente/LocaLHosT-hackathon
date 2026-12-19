@@ -13,6 +13,38 @@ type Props = {
 // Günlük plan özeti: gün, ders başına soru sayısı, kişisel tekrar soruları.
 export function PlanScreen({ session, notice, onStart, onListen }: Props) {
   const reviewCount = session.questions.filter((q) => q.review).length
+  const lesson = session.lesson
+
+  // T paketi: önce konu anlatımı, sonra alıştırma
+  if (lesson) {
+    return (
+      <>
+        {notice && <p className="banner banner-info">{notice}</p>}
+        <section className="card stack">
+          <div className="plan-head">
+            <p className="hero-icon">
+              <Icon name="plan" />
+            </p>
+            <h2>Bugünkü dersin: {lesson.title}</h2>
+          </div>
+          <ol className="lesson-notes">
+            {lesson.notes.map((note, i) => (
+              <li key={i}>{note}</li>
+            ))}
+          </ol>
+          <p className="plan-total">
+            <strong>Okuduktan sonra {session.questions.length} alıştırma sorusu var.</strong> Notları dikkatle oku.
+          </p>
+          <button type="button" className="big" onClick={onStart}>
+            Alıştırmalara başla
+          </button>
+          <button type="button" className="secondary" onClick={onListen}>
+            <Icon name="radio" /> Yeni yayın dinle
+          </button>
+        </section>
+      </>
+    )
+  }
 
   return (
     <>

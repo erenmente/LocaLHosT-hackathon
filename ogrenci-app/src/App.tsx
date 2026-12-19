@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { decodePacket } from '@shared/yanki/protocol'
+import { buildLesson } from '@shared/yanki/seed'
 import { answer, continueAfterHint, startSession } from './state/session'
 import { loadState, resetState, saveState, type SavedState } from './state/storage'
 import { nextOfflinePacket, todayKey } from './state/calendar'
@@ -85,11 +86,26 @@ export default function App() {
     }
     // Ses için de mesaj: kayıttan tekrar çalınca telefon sessizce yok saymasın, çocuk/öğretmen nedenini görsün
     if (current.seenPackets.includes(text)) return { kind: 'yoksay', message: 'Bu planı zaten aldın.' }
-    if (packet.template !== 'G') {
+    if (packet.template !== 'G' && packet.template !== 'T') {
       return { kind: 'hata', message: 'Bu etkinlik türü bu uygulamada henüz yok. Günlük plan bekleniyor.' }
     }
     if (packet.params[0] !== LIBRARY_VERSION) {
       return { kind: 'hata', message: 'Bu plan yeni bir ders kütüphanesi istiyor. Uygulamayı güncelleyin.' }
+    }
+
+    // T paketi: tek konu dersi. Önce konu notları, sonra o konunun alıştırmaları.
+    // Günlük plan kaydı (lastPacketRaw/Date) değişmez, çevrimdışı takvim G planından sürer.
+    if (packet.template === 'T') {
+      const lesson = buildLesson(text, current.channel ?? -1)
+      if (!lesson) return { kind: 'hata', message: 'Bu ders telefondaki kütüphanede yok. Uygulamayı güncelleyin.' }
+      const notes = lesson.steps[0].content.kind === 'notes' ? [...lesson.steps[0].content.notes] : []
+      const session = startSession(packet, text, current.progress, { title: lesson.title, notes })
+      if (session.questions.length === 0) return { kind: 'hata', message: 'Ders boş geldi, tekrar dinleniyor.' }
+      update({ ...current, session, seenPackets: [...current.seenPackets, text] })
+      setFeedback(null)
+      setNotice('')
+      setView('plan')
+      return { kind: 'kabul' }
     }
 
     const session = startSession(packet, text, current.progress)
