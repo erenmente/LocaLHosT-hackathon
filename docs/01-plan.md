@@ -24,6 +24,7 @@ Deprem gibi afetlerden sonra okula gidemeyen ve interneti olmayan bir 4. sınıf
 | Ses ile veri | ggwave | Hazır, tarayıcı/WebView içinde çalışıyor |
 | Veritabanı | Yok. Telefonda `localStorage` | Supabase internet ister, MVP'de kullanılmıyor |
 | Ekran tasarımı | Öğrenci uygulamasını yapan kişinin yaratıcılığına bırakıldı | |
+| Demo cihazları | Öğretmen bilgisayarı **Mali'nin laptopu** (Ollama kurulu). Öğrenci: Mali'nin Android telefonu + ikinci bir Android telefon | |
 
 ## 3. Kapsam (önceliğe göre)
 
