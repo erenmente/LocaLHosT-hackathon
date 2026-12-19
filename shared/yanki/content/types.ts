@@ -1,6 +1,6 @@
 /**
  * Türkçe ve fen soru bankası türleri (Mali, saf TypeScript).
- * BankQuestion, docs/02-mimari.md'deki Question ile uyumludur (fazladan `hints` alanı vardır).
+ * Ham maddeler; banka.ts bunları seed/types.ts'teki Question'a çevirir.
  */
 
 export type BankSubject = "turkce" | "fen";
@@ -20,18 +20,4 @@ export type BankItem = {
   /** Doğru cevap görününce çocuğa gösterilen kısa açıklama. */
   explanation: string;
   wrong: [Distractor, Distractor, Distractor];
-};
-
-/** Öğrenciye giden soru: seçenekler tohumla karıştırılmış, ipuçları seçeneğe bağlı. */
-export type BankQuestion = {
-  id: string;
-  subject: BankSubject;
-  skill: string;
-  skillNo: number;
-  text: string;
-  choices: string[];
-  answer: string;
-  explanation: string;
-  /** Yanlış seçenek metni → ipucu ve hata türü. */
-  hints: Record<string, { errorType: string; hint: string }>;
 };
