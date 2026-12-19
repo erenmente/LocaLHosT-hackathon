@@ -75,7 +75,7 @@ test("aynı paket aynı planı verir; gün ya da tohum değişince plan değişi
 });
 
 test("demo paketinin ilk sorusu 35 + 27 (üreteç değişirse yeni tohum seçilmeli)", () => {
-  const demo = decodePacket("Y1|7|1|G|1,4,12,2,10,5,5,3,22347|07");
+  const demo = decodePacket("daBfunQwbO6L"); // kanal 7, paket 1, G 1,4,12,2,10,5,5,3,22347
   assert.ok(demo.ok);
   assert.equal(buildDailyPlan(demo.packet)[0].text, "35 + 27 = ?");
 });

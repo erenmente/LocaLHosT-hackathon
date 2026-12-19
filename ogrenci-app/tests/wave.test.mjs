@@ -2,11 +2,13 @@
 // ggwave importu tests/_hooks.mjs ile ogrenci-app/node_modules/ggwave'e yönlendirilir.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { encodePacket, decodePacket, seededRandom } from "@shared/yanki/protocol";
+import { encodePacket, encodePacketLong, decodePacket, seededRandom } from "@shared/yanki/protocol";
 import { encodeToSamples, decodeSamples, packetToWav } from "@shared/yanki/wave";
 
-// Gerçekçi bir günlük plan paketi (34 karakter)
-const PACKET = encodePacket({ channel: 7, seq: 1, template: "G", params: [1, 4, 12, 2, 10, 5, 5, 3, 8492] });
+// Gerçekçi bir günlük plan paketi (kısa Y2 biçimi, 12 karakter)
+const PLAN = { channel: 7, seq: 1, template: "G", params: [1, 4, 12, 2, 10, 5, 5, 3, 8492] };
+const PACKET = encodePacket(PLAN);
+const LONG_PACKET = encodePacketLong(PLAN); // eski Y1, 34 karakter
 
 /** Deterministik beyaz gürültü (±amp). */
 function noise(length, amp, seed) {
@@ -26,9 +28,19 @@ function concat(...parts) {
   return out;
 }
 
-test("paket 34 karakter ve geçerli", () => {
-  assert.equal(PACKET.length, 34);
+test("paket 12 karakter ve geçerli", () => {
+  assert.equal(PACKET.length, 12);
   assert.equal(decodePacket(PACKET).ok, true);
+});
+
+test("O2 ölçüm: kısa paket eski 34 karakterlikten kısa sürer, ikisi de çözülür", async (t) => {
+  const rate = 48000;
+  const short = await encodeToSamples(PACKET, rate);
+  const long = await encodeToSamples(LONG_PACKET, rate);
+  t.diagnostic(`O2 karşılaştırma: ${LONG_PACKET.length} karakter = ${(long.length / rate).toFixed(2)} sn, ${PACKET.length} karakter = ${(short.length / rate).toFixed(2)} sn (tek tekrar)`);
+  assert.ok(short.length < long.length);
+  assert.deepEqual(await decodeSamples(long, rate), [LONG_PACKET]);
+  assert.equal(decodePacket(LONG_PACKET).ok, true);
 });
 
 test("48 kHz: encodeToSamples → decodeSamples aynı metni verir (ses süresi ölçümü)", async (t) => {

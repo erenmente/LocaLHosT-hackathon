@@ -6,7 +6,7 @@
 
 | Bileşen | Durum |
 |---|---|
-| Günlük plan komutunu sesle göndermek (~34 bayt) | Uygulanabilir. ggwave bunun için yapılmış. Gürültüde ölçülmeli |
+| Günlük plan komutunu sesle göndermek (12 bayt) | Uygulanabilir. ggwave bunun için yapılmış. Gürültüde ölçülmeli |
 | Telefonda aynı tohumdan aynı soruları üretmek | Kesin çalışır, saf yazılım |
 | Matematik hata teşhisi (elde, onluk bozma) | Kesin çalışır, kurallı |
 | ggwave'in APK (WebView) içinde mikrofonla çalışması | **İlk iş test edilecek** (21.00) |

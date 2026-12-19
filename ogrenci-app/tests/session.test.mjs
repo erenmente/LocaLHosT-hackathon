@@ -8,7 +8,7 @@ import { answer, continueAfterHint, currentQuestion, skipQuestion, startSession,
 import { DEMO_PROFILES } from "../src/state/profiles.ts";
 
 // Demo paketi: ilk soru 35 + 27 (Mali'nin testi bunu sabitliyor)
-const DEMO_RAW = "Y1|7|1|G|1,4,12,2,10,5,5,3,22347|07";
+const DEMO_RAW = "daBfunQwbO6L"; // kanal 7, paket 1, G 1,4,12,2,10,5,5,3,22347 (kısa Y2 biçimi)
 const demo = decodePacket(DEMO_RAW);
 assert.ok(demo.ok);
 const packet = demo.packet;

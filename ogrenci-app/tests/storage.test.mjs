@@ -42,7 +42,7 @@ test("kaydet ve geri yükle", () => {
   const state = {
     ...empty,
     channel: 7,
-    lastPacketRaw: "Y1|7|1|G|1,4,12,2,10,5,5,3,22347|07",
+    lastPacketRaw: "daBfunQwbO6L",
     lastPacketDate: "2026-12-20",
     progress: { "M.4.1.4.1": { correct: 2, total: 6 } },
     profileId: "A",
@@ -86,7 +86,7 @@ test("eksik ya da yanlış tipte alanlar varsayılanla birleşir", () => {
 
 const goodQuestion = { id: "mat-top-35-27", subject: "mat", skill: "M.4.1.2.1", text: "35 + 27 = ?", answer: "62" };
 const goodSession = {
-  packetRaw: "Y1|7|1|G|1,4,12,2,10,5,5,3,8492|47",
+  packetRaw: "4$({nM5TQq]y",
   day: 12,
   questions: [goodQuestion, { ...goodQuestion, id: "fen-1", subject: "fen", text: "Soru?", answer: "A", choices: ["A", "B"] }],
   index: 1,
