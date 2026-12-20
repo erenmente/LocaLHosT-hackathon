@@ -1,5 +1,6 @@
 import { lessonForPacket } from "@shared/yanki/lessons";
 import { decodePacket } from "@shared/yanki/protocol";
+import { readTopic } from "@shared/yanki/topics";
 import type { SavedState } from "./storage";
 
 export const LIBRARY_VERSION = 1;
@@ -18,4 +19,14 @@ export function relayPacket(saved: SavedState): string | null {
   if (packet.params[0] !== LIBRARY_VERSION) return null;
   if (packet.template === "G" || lessonForPacket(packet)) return raw;
   return null;
+}
+
+/**
+ * Konu anlatımı (D) aktarımı: yalnızca alınan özgün paket metni gönderilir.
+ * Oturum, ilerleme ve seviye kaydı okunmaz, değişmez. Konu telefondaki 48 konudan biri değilse yayın yapılmaz.
+ */
+export function relayTopicPacket(raw: string | null, channel: number | null): string | null {
+  if (!raw || channel === null || raw !== raw.trim()) return null;
+  if (raw.startsWith("Y1|") && !/^Y1\|\d{1,3}\|\d{1,3}\|D\|\d+(,\d+)*\|[\da-fA-F]{2}$/.test(raw)) return null;
+  return readTopic(raw, channel) ? raw : null;
 }

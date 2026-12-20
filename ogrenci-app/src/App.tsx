@@ -6,7 +6,7 @@ import { TopicScreen } from './screens/TopicScreen'
 import { answer, continueAfterHint, startSession } from './state/session'
 import { loadState, resetState, saveState, type SavedState } from './state/storage'
 import { nextOfflinePacket, todayKey } from './state/calendar'
-import { LIBRARY_VERSION, relayPacket } from './state/relay'
+import { LIBRARY_VERSION, relayPacket, relayTopicPacket } from './state/relay'
 import { RelayButton } from './components/RelayButton'
 import { DEMO_PROFILES } from './state/profiles'
 import { stopSpeaking } from './audio/speak'
@@ -60,6 +60,8 @@ export default function App() {
   const [settingsOpen, setSettingsOpen] = useState(false)
   // D paketiyle açılan konu anlatımı: kaydedilmez, oturum ve ilerleme değişmez
   const [topic, setTopic] = useState<Topic | null>(null)
+  // Konunun alındığı özgün paket metni: "Dersi sesle aktar" yalnızca bunu yayınlar
+  const [topicRaw, setTopicRaw] = useState<string | null>(null)
 
   // Aynı anda gelen iki olay (öğretmen paketi 3 kez çalar) eski state görmesin diye en güncel kayıt ref'te
   const savedRef = useRef(saved)
@@ -95,6 +97,7 @@ export default function App() {
       if (!found) return { kind: 'hata', message: 'Bu konu telefondaki kütüphanede yok. Uygulamayı güncelleyin.' }
       update({ ...current, seenPackets: [...current.seenPackets, text] })
       setTopic(found)
+      setTopicRaw(text)
       setFeedback(null)
       setNotice('')
       setView('konu')
@@ -256,8 +259,10 @@ export default function App() {
   }
 
   // Dinleme ekranına geçişte aktarım bileşeni kaldırılır ve yayın durur.
-  const relay = !settingsOpen && (view === 'plan' || view === 'ders' || view === 'bitti')
-    ? relayPacket(saved) : null
+  // Konu ekranında yalnızca alınan D paketi aktarılır; oturum ve ilerleme kullanılmaz.
+  const relay = settingsOpen ? null
+    : view === 'konu' && topic ? relayTopicPacket(topicRaw, saved.channel)
+    : view === 'plan' || view === 'ders' || view === 'bitti' ? relayPacket(saved) : null
 
   return (
     <main className="app">
