@@ -38,7 +38,7 @@ function boot(): Boot {
   if (saved.lastPacketRaw && saved.lastPacketDate) {
     const next = nextOfflinePacket(saved.lastPacketRaw, saved.lastPacketDate, today)
     if (next) {
-      const offline = startSession(next.packet, next.raw, saved.progress)
+      const offline = startSession(next.packet, next.raw, saved.progress, null, saved.levels)
       if (offline.questions.length > 0) {
         const updated: SavedState = { ...saved, session: offline, lastPacketRaw: next.raw, lastPacketDate: today }
         saveState(updated)
@@ -114,7 +114,7 @@ export default function App() {
       const lesson = buildLesson(text, current.channel ?? -1)
       if (!lesson) return { kind: 'hata', message: 'Bu ders telefondaki kütüphanede yok. Uygulamayı güncelleyin.' }
       const notes = lesson.steps[0].content.kind === 'notes' ? [...lesson.steps[0].content.notes] : []
-      const session = startSession(packet, text, current.progress, { title: lesson.title, notes })
+      const session = startSession(packet, text, current.progress, { title: lesson.title, notes }, current.levels)
       if (session.questions.length === 0) return { kind: 'hata', message: 'Ders boş geldi, tekrar dinleniyor.' }
       update({ ...current, session, seenPackets: [...current.seenPackets, text] })
       setFeedback(null)
@@ -123,7 +123,7 @@ export default function App() {
       return { kind: 'kabul' }
     }
 
-    const session = startSession(packet, text, current.progress)
+    const session = startSession(packet, text, current.progress, null, current.levels)
     if (session.questions.length === 0) return { kind: 'hata', message: 'Plan boş geldi, tekrar dinleniyor.' }
 
     update({
@@ -143,8 +143,8 @@ export default function App() {
     const current = savedRef.current
     if (!current.session) return
     stopSpeaking()
-    const result = answer(current.session, given, current.progress)
-    update({ ...current, session: result.session, progress: result.progress })
+    const result = answer(current.session, given, current.progress, current.levels)
+    update({ ...current, session: result.session, progress: result.progress, levels: result.levels ?? current.levels })
     setFeedback({ correct: result.correct, message: result.message })
     setNotice('')
     if (result.session.phase === 'bitti') setView('bitti')
@@ -163,13 +163,14 @@ export default function App() {
     if (view === 'kanal') setView('dinle')
   }
 
-  // Demo profili: ilerleme o profile ayarlanır, eski plan silinir ki aynı yayın yeniden açılabilsin
+  // Demo profili: ilerleme ve seviyeler o profile ayarlanır, eski plan silinir ki aynı yayın yeniden açılabilsin
   function handleProfile(id: string) {
     const profile = DEMO_PROFILES.find((p) => p.id === id)
     if (!profile) return
     update({
       ...savedRef.current,
       progress: structuredClone(profile.progress),
+      levels: structuredClone(profile.levels),
       profileId: profile.id,
       session: null,
       seenPackets: [],

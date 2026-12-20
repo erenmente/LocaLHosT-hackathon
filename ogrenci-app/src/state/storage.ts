@@ -1,9 +1,11 @@
 /**
- * Cihazdaki kayıt (A6): kanal, son paket, ilerleme, yarım kalan oturum, demo profili.
+ * Cihazdaki kayıt (A6): kanal, son paket, ilerleme, kazanım seviyeleri, yarım kalan oturum, demo profili.
  * localStorage anahtarı "yanki:v1". localStorage yoksa (Node testleri) bellek içi yedek kullanılır.
  * Bozuk JSON ya da eksik/yanlış tipte alan varsayılan değerle doldurulur; uygulama asla çökmez.
+ * Seviyeler (levels) sonradan eklendi: eski kayıtta yoksa boş başlar, ilerleme ve diğer alanlar korunur.
  */
-import type { Progress } from "@shared/yanki/seed";
+import { emptyLevels, normalizeLevels } from "@shared/yanki/seed";
+import type { Progress, StudentLevels } from "@shared/yanki/seed";
 import type { SessionState } from "./session";
 
 export type SavedState = {
@@ -11,6 +13,8 @@ export type SavedState = {
   lastPacketRaw: string | null;
   lastPacketDate: string | null;
   progress: Progress;
+  /** Kazanım başına öğrenci seviyesi (uyarlanabilir zorluk). Yalnızca cihazda, ses paketine girmez. */
+  levels: StudentLevels;
   session: SessionState | null;
   profileId: string | null;
   seenPackets: string[];
@@ -45,6 +49,7 @@ function defaults(): SavedState {
     lastPacketRaw: null,
     lastPacketDate: null,
     progress: {},
+    levels: emptyLevels(),
     session: null,
     profileId: null,
     seenPackets: [],
@@ -95,7 +100,13 @@ function cleanSession(v: unknown): SessionState | null {
     (v.phase === "bitti" || (v.index as number) < v.questions.length) &&
     (v.stepQuestion == null || isQuestion(v.stepQuestion)) &&
     Array.isArray(v.results);
-  return ok ? (v as unknown as SessionState) : null;
+  if (!ok) return null;
+  // Standart yuvalar bozuksa yalnızca onlar atılır: oturum sürer, seviye değişince sorular değişmez
+  const slotsOk = Array.isArray(v.slots) && v.slots.length === (v.questions as unknown[]).length && v.slots.every(isQuestion);
+  if (slotsOk) return v as unknown as SessionState;
+  const rest: Record<string, unknown> = { ...v };
+  delete rest.slots;
+  return rest as unknown as SessionState;
 }
 
 const lastSeen = (list: string[]) => list.slice(-MAX_SEEN);
@@ -115,6 +126,7 @@ export function loadState(): SavedState {
     lastPacketRaw: strOrNull(data.lastPacketRaw),
     lastPacketDate: strOrNull(data.lastPacketDate),
     progress: cleanProgress(data.progress),
+    levels: normalizeLevels(data.levels),
     session: cleanSession(data.session),
     profileId: strOrNull(data.profileId),
     seenPackets: Array.isArray(data.seenPackets)
