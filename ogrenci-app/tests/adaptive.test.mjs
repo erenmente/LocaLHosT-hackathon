@@ -48,24 +48,46 @@ function play(s, progress, levels, pick, until = () => false) {
   return { s, progress, levels };
 }
 
-test("yeni öğrenci: seviye kaydı boşken demo planı aynen standart, ilk soru 35 + 27", () => {
+/** Toplama ve çarpması orta seviyede kayıt: yükselme/düşme akışını sınamak için */
+function midLevels() {
+  const l = emptyLevels();
+  for (const skill of [TOP, CARP]) l.skills[skill] = { ...skillLevel(l, skill), difficulty: 2 };
+  return l;
+}
+
+test("yeni öğrenci: dört işlem kolaydan başlar, Türkçe ve fen standart; kayıtsız eski çağrı standart", () => {
+  const standard = buildDailyPlan(packet);
+  assert.equal(standard[0].text, "35 + 27 = ?");
   const s = startSession(packet, DEMO_RAW, {}, null, emptyLevels());
-  assert.deepEqual(s.questions, buildDailyPlan(packet));
-  assert.equal(s.questions[0].text, "35 + 27 = ?");
-  assert.deepEqual(s.slots, s.questions);
-  // Seviye verilmeyen eski çağrı da aynı
-  assert.deepEqual(startSession(packet, DEMO_RAW, {}).questions, s.questions);
+  assert.deepEqual(s.slots, standard, "yuvalar standart");
+  const ops = s.questions.filter((q) => q.subject === "mat" && q.math);
+  assert.ok(ops.length > 0 && ops.every((q) => q.adaptive?.difficulty === 1));
+  assert.deepEqual(s.questions.filter((q) => q.subject !== "mat"), standard.filter((q) => q.subject !== "mat"));
+  // Seviye verilmeyen eski çağrı standart planı verir
+  assert.deepEqual(startSession(packet, DEMO_RAW, {}).questions, standard);
   assert.equal(startSession(packet, DEMO_RAW, {}).slots, undefined);
+});
+
+test("yeni öğrenci 3 doğru toplamayla kolaydan ortaya çıkar; kalan toplamalar standart soruya döner", () => {
+  const topPacket = { ...packet, params: [1, 4, 12, 2, 10, 5, 5, 1, 22347] };
+  const start = startSession(topPacket, encodePacket(topPacket), {}, null, emptyLevels());
+  const tops = start.questions.map((q, i) => (q.skill === TOP ? i : -1)).filter((i) => i >= 0);
+  const third = tops[2];
+  const { s, levels } = play(start, {}, emptyLevels(), () => true, (x) => x.index > third);
+  assert.equal(skillLevel(levels, TOP).difficulty, 2);
+  const laterIdx = tops.filter((i) => i > third);
+  assert.ok(laterIdx.length > 0);
+  for (const i of laterIdx) assert.deepEqual(s.questions[i], start.slots[i], "orta seviye = öğretmenin standart sorusu");
 });
 
 test("oturumda 3 doğru toplama seviyeyi yükseltir; kalan toplama soruları zorlaşır, çözülenler değişmez", () => {
   // Toplama odaklı plan: 10 matematik sorusunun 5'i toplama
   const topPacket = { ...packet, params: [1, 4, 12, 2, 10, 5, 5, 1, 22347] };
-  const start = startSession(topPacket, encodePacket(topPacket), {}, null, emptyLevels());
+  const start = startSession(topPacket, encodePacket(topPacket), {}, null, midLevels());
   const tops = start.questions.map((q, i) => (q.skill === TOP ? i : -1)).filter((i) => i >= 0);
   assert.ok(tops.length >= 4, "demo planında en az 4 toplama sorusu olmalı");
   const third = tops[2];
-  const { s, levels } = play(start, {}, emptyLevels(), () => true, (x) => x.index > third);
+  const { s, levels } = play(start, {}, midLevels(), () => true, (x) => x.index > third);
   assert.equal(skillLevel(levels, TOP).difficulty, 3);
   assert.equal(skillLevel(levels, TOP).correctStreak, 0, "seviye değişince seri sıfırlanır");
   assert.deepEqual(s.questions.slice(0, third + 1), start.questions.slice(0, third + 1), "çözülmüş sorular aynı");
@@ -75,10 +97,10 @@ test("oturumda 3 doğru toplama seviyeyi yükseltir; kalan toplama soruları zor
 });
 
 test("oturumda 2 yanlış çarpma seviyeyi düşürür; sonraki çarpmalar kolaylaşır, toplama etkilenmez", () => {
-  const start = startSession(packet, DEMO_RAW, {}, null, emptyLevels());
+  const start = startSession(packet, DEMO_RAW, {}, null, midLevels());
   const carps = start.questions.map((q, i) => (q.skill === CARP ? i : -1)).filter((i) => i >= 0);
   const second = carps[1];
-  const { s, levels } = play(start, {}, emptyLevels(), (q) => q.skill !== CARP, (x) => x.index > second);
+  const { s, levels } = play(start, {}, midLevels(), (q) => q.skill !== CARP, (x) => x.index > second);
   assert.equal(skillLevel(levels, CARP).difficulty, 1);
   assert.equal(skillLevel(levels, TOP).difficulty, 2);
   assert.ok(s.questions.slice(second + 1).filter((q) => q.skill === CARP).every((q) => q.adaptive?.difficulty === 1 && q.choices.length === 4));
@@ -139,14 +161,14 @@ test("eski kayıt (seviyesiz, yuvasız oturum) sorunsuz yüklenir; ilerleme kayb
   assert.deepEqual(broken.levels, emptyLevels());
 });
 
-test("demo profilleri: aynı paket A'da kolay çarpma + çarpma tekrarı, B'de standart, C'de zor problemler", () => {
+test("demo profilleri: aynı paket A'da kolay çarpma + çarpma tekrarı, B'de kolay başlangıç, C'de zor problemler", () => {
   const [a, b, c] = DEMO_PROFILES;
   assert.deepEqual([a.id, b.id, c.id], ["A", "B", "C"]);
   const planA = startSession(packet, DEMO_RAW, a.progress, null, a.levels).questions;
   const planB = startSession(packet, DEMO_RAW, b.progress, null, b.levels).questions;
   const planC = startSession(packet, DEMO_RAW, c.progress, null, c.levels).questions;
-  assert.deepEqual(planB, buildDailyPlan(packet));
-  assert.equal(planB[0].text, "35 + 27 = ?");
+  // B yeni başlıyor: dört işlem kolay
+  assert.ok(planB.filter((q) => q.math).every((q) => q.adaptive?.difficulty === 1));
   assert.equal(planA[0].text, "35 + 27 = ?", "Ayşe'nin toplaması orta seviyede");
   assert.ok(planA.filter((q) => q.skill === CARP).every((q) => q.adaptive?.difficulty === 1));
   assert.deepEqual(planA.filter((q) => q.review).map((q) => q.skill), [CARP, CARP, CARP]);
