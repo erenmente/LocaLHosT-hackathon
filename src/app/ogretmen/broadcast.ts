@@ -18,3 +18,26 @@ export async function playPacket(text: string, times = 3): Promise<"ggwave" | "y
     return "yok";
   }
 }
+
+/**
+ * Paketi 3 tekrarlı .wav dosyası olarak indirir: radyoda, okul anonsunda ya da mesajla paylaşmak için.
+ * Başarısızsa false döner.
+ */
+export async function downloadPacketWav(text: string, fileName: string, times = 3): Promise<boolean> {
+  try {
+    const { packetToWav } = await import("@shared/yanki/wave");
+    const blob = await packetToWav(text, { repeat: times });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    return true;
+  } catch (e) {
+    console.error("Ses dosyası oluşturulamadı", e);
+    return false;
+  }
+}

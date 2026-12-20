@@ -6,7 +6,7 @@ import { createLessonPacket, LESSONS } from "@shared/yanki/lessons";
 import { buildDailyPlan, type Question, type Subject } from "@shared/yanki/seed";
 import { Alert, Badge, Button, Input, Label, Select, Textarea } from "@/components/ui";
 import { cn } from "@/lib/cn";
-import { playPacket } from "./broadcast";
+import { downloadPacketWav, playPacket } from "./broadcast";
 import { LessonPreview, ModeSwitch, TopicPicker, TopicPreview, MODE_NOUN, type Mode } from "./lesson-parts";
 import { createTopicPacket, findTopic, TOPICS } from "@shared/yanki/topics";
 
@@ -262,6 +262,18 @@ export function PlanStudio() {
     } finally {
       setPublishing(false);
     }
+  }
+
+  // Ses dosyası (.wav) indirme: radyo, anons ya da mesajla paylaşmak için
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState(false);
+  async function downloadWav() {
+    if (!packet || !packetText) return;
+    setSaving(true);
+    setSaveError(false);
+    const ok = await downloadPacketWav(packetText, `yanki-kanal${packet.channel}-paket${packet.seq}-${mode}.wav`);
+    setSaveError(!ok);
+    setSaving(false);
   }
 
   async function copy(text: string) {
@@ -649,7 +661,19 @@ export function PlanStudio() {
             >
               {copied === packetText && packetText ? "Kopyalandı" : "Kopyala"}
             </button>
+            <button
+              type="button"
+              onClick={downloadWav}
+              disabled={!packetText || publishing || saving}
+              title="Radyoda, okul anonsunda ya da mesajla paylaşmak için"
+              className="h-14 rounded-2xl border-2 border-white/40 px-5 font-semibold text-white transition hover:bg-white/10 focus-visible:outline-3 focus-visible:outline-sun disabled:opacity-50"
+            >
+              {saving ? "Hazırlanıyor…" : "Ses dosyası indir"}
+            </button>
           </div>
+          {saveError && (
+            <p className="mt-3 font-semibold text-sun">Ses dosyası oluşturulamadı. Sayfayı yenileyip tekrar deneyin.</p>
+          )}
 
           <p className="mt-4 min-h-12 text-base text-white/85" role="status">
             {publishing
@@ -658,7 +682,7 @@ export function PlanStudio() {
                 ? `Yayınlandı. Dinleyen telefonlar ${MODE_NOUN[mode].acc} açmış olmalı. Geç kalanlar için tekrar yayınlayabilirsiniz.`
                 : packet && published && !isSent && published.mode === "ggwave"
                   ? `${MODE_NOUN[mode].title} değişti. Yeni paket henüz yayınlanmadı.`
-                  : "Paket hoparlörden 3 kez çalınır. Kayıt alıp radyodan da yayınlayabilirsiniz."}
+                  : "Paket hoparlörden 3 kez çalınır. Ses dosyasını indirip radyoda ya da mesajla da paylaşabilirsiniz."}
           </p>
 
           {isSent && published.mode === "yok" && (
