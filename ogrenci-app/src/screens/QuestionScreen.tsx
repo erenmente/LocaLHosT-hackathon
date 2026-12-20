@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import type { Question } from '@shared/yanki/seed'
+import type { Question, StudentLevels } from '@shared/yanki/seed'
 import { currentQuestion, type SessionState } from '../state/session'
 import { SubjectBadge } from '../components/SubjectBadge'
 import { SpeakButton } from '../components/SpeakButton'
 import { Icon } from '../components/Icon'
+import { LevelStars, starSkillLabel, starsOf } from '../components/LevelStars'
 
 export type Feedback = { correct: boolean; message: string } | null
 
@@ -17,10 +18,12 @@ type Props = {
   feedback: Feedback
   onAnswer: (given: string) => void
   onContinue: () => void
+  /** Verilirse dört işlem sorularında o işlemin yıldızı gösterilir */
+  levels?: StudentLevels
 }
 
 // Soru ekranı: ilerleme, ders rozeti, soru, cevap alanı. İpucu fazında ipucu kartı gösterilir.
-export function QuestionScreen({ session, feedback, onAnswer, onContinue }: Props) {
+export function QuestionScreen({ session, feedback, onAnswer, onContinue, levels }: Props) {
   // Yanlış seçilen seçenekler ipucundan sonra da soluk kalsın (soru değişince sıfırlanır)
   const [tried, setTried] = useState<{ id: string; choices: string[] }>({ id: '', choices: [] })
   const lockUntil = useRef(0)
@@ -74,6 +77,7 @@ export function QuestionScreen({ session, feedback, onAnswer, onContinue }: Prop
           <QuestionCard
             key={`${question.id}-${session.phase}`}
             question={question}
+            levels={levels}
             isStep={session.phase === 'ara-soru'}
             tried={tried.id === question.id ? tried.choices : []}
             onAnswer={(given) =>
@@ -94,11 +98,13 @@ export function QuestionScreen({ session, feedback, onAnswer, onContinue }: Prop
 
 function QuestionCard({
   question,
+  levels,
   isStep,
   tried,
   onAnswer,
 }: {
   question: Question
+  levels?: StudentLevels
   isStep: boolean
   tried: string[]
   onAnswer: (given: string) => void
@@ -118,10 +124,19 @@ function QuestionCard({
 
   return (
     <section className="card stack">
-      <div className="question-tags">
-        <SubjectBadge subject={question.subject} />
-        {isStep && <span className="tag tag-step">Ara soru</span>}
-        {question.review && <span className="tag tag-review">Tekrar</span>}
+      <div className="question-top">
+        <div className="question-tags">
+          <SubjectBadge subject={question.subject} />
+          {isStep && <span className="tag tag-step">Ara soru</span>}
+          {question.review && <span className="tag tag-review">Tekrar</span>}
+        </div>
+        {levels && starSkillLabel(question.skill) && (
+          <LevelStars
+            count={starsOf(levels, question.skill)}
+            size="sm"
+            label={`${starSkillLabel(question.skill)}: 3 yıldızdan ${starsOf(levels, question.skill)}`}
+          />
+        )}
       </div>
 
       <p className={`question-text ${question.text.length > 60 ? 'question-long' : ''}`}>{question.text}</p>

@@ -1,6 +1,7 @@
 import type { SessionState } from '../state/session'
 import { SUBJECTS, SUBJECT_ICONS, SUBJECT_LABELS } from '../components/subjects'
 import { Icon } from '../components/Icon'
+import { PageTitle } from '../components/PageTitle'
 
 type Props = {
   session: SessionState
@@ -20,12 +21,11 @@ export function PlanScreen({ session, notice, onStart, onListen }: Props) {
     return (
       <>
         {notice && <p className="banner banner-info">{notice}</p>}
+        <PageTitle title={lesson.title} text="Bugünkü dersin. Önce notları oku, sonra alıştırmaları çöz." />
         <section className="card stack">
-          <div className="plan-head">
-            <p className="hero-icon">
-              <Icon name="plan" />
-            </p>
-            <h2>Bugünkü dersin: {lesson.title}</h2>
+          <div className="summary-head">
+            <span className="step-badge">1</span>
+            <h2>Konu notları</h2>
           </div>
           <ol className="lesson-notes">
             {lesson.notes.map((note, i) => (
@@ -49,12 +49,11 @@ export function PlanScreen({ session, notice, onStart, onListen }: Props) {
   return (
     <>
       {notice && <p className="banner banner-info">{notice}</p>}
+      <PageTitle title="Bugünün planı" text={`${session.day}. gün planın hazır! Acele etme, her soruyu dikkatle oku.`} />
       <section className="card stack">
-        <div className="plan-head">
-          <p className="hero-icon">
-            <Icon name="plan" />
-          </p>
-          <h2>{session.day}. gün planın hazır!</h2>
+        <div className="summary-head">
+          <span className="step-badge">{session.questions.length}</span>
+          <h2>Bugün çözeceğin sorular</h2>
         </div>
         <ul className="plan-list">
           {SUBJECTS.map((subject) => {
@@ -79,7 +78,7 @@ export function PlanScreen({ session, notice, onStart, onListen }: Props) {
           )}
         </ul>
         <p className="plan-total">
-          <strong>Toplam {session.questions.length} soru.</strong> Acele etme, her soruyu dikkatle oku.
+          <strong>Toplam {session.questions.length} soru.</strong> Takılırsan ipucu gelir.
         </p>
         <button type="button" className="big" onClick={onStart}>
           Başla

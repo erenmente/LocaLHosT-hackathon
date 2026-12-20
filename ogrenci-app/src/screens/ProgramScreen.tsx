@@ -7,6 +7,7 @@ import { startShare, SHARE_REPEAT } from '../audio/share'
 import { SUBJECT_ICONS, SUBJECT_LABELS } from '../components/subjects'
 import { Icon } from '../components/Icon'
 import { formatDay } from '../components/dates'
+import { PageTitle } from '../components/PageTitle'
 
 const STATE_LABEL: Record<DayState, string> = {
   tamam: 'Tamamlandı',
@@ -39,6 +40,11 @@ export function ProgramScreen({ program, shareRaw, programs, today, notice, onOp
 
   return (
     <>
+      <PageTitle
+        title="Haftalık programım"
+        text={`${formatDay(program.packet.startDate).date} – ${formatDay(lastDate).date} · ${progress.total} gün`}
+      />
+
       {notice && (
         <section className="banner banner-ok with-icon" role="status">
           <Icon name="check" />
@@ -50,17 +56,6 @@ export function ProgramScreen({ program, shareRaw, programs, today, notice, onOp
       )}
 
       <section className="card stack">
-        <div className="plan-head">
-          <p className="hero-icon">
-            <Icon name="plan" />
-          </p>
-          <div>
-            <h2>Haftalık Programım</h2>
-            <p className="muted small">
-              {formatDay(program.packet.startDate).date} – {formatDay(lastDate).date} · {progress.total} gün
-            </p>
-          </div>
-        </div>
 
         <div className="progress-row" aria-label={`İlerleme: ${progress.done}/${progress.total} gün`}>
           <span className="progress-text">

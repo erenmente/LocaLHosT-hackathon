@@ -10,6 +10,7 @@ import { nextOfflinePacket, todayKey } from './state/calendar'
 import { DEMO_PROFILES } from './state/profiles'
 import { stopSpeaking } from './audio/speak'
 import { Header } from './components/Header'
+import { Icon } from './components/Icon'
 import { ChannelScreen } from './screens/ChannelScreen'
 import { ListenScreen, type PacketOutcome, type PacketSource } from './screens/ListenScreen'
 import { PlanScreen } from './screens/PlanScreen'
@@ -18,6 +19,10 @@ import { DoneScreen } from './screens/DoneScreen'
 import { SettingsScreen } from './screens/SettingsScreen'
 import { ProgramScreen } from './screens/ProgramScreen'
 import { WeeklyDayScreen } from './screens/WeeklyDayScreen'
+import { LevelsScreen } from './screens/LevelsScreen'
+import { BottomNav, type Tab } from './components/BottomNav'
+import { STAR_SKILLS, starsOf, totalStars } from './components/LevelStars'
+import type { StudentLevels } from '@shared/yanki/seed'
 import {
   activeProgram,
   answerDay,
@@ -120,6 +125,10 @@ export default function App() {
   const [notice, setNotice] = useState(initial.notice)
   const [feedback, setFeedback] = useState<Feedback>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  // Yıldızlarım ekranı (ayarlar gibi üstte açılır, alttaki ekran olduğu gibi kalır)
+  const [levelsOpen, setLevelsOpen] = useState(false)
+  // Cevapla yeni yıldız kazanıldıysa kutlama şeridi
+  const [starUp, setStarUp] = useState('')
   // D paketiyle açılan konu anlatımı: kaydedilmez, oturum ve ilerleme değişmez
   const [topic, setTopic] = useState<Topic | null>(null)
   const [weekly, setWeekly] = useState<WeeklySaved>(initial.weekly)
@@ -244,6 +253,7 @@ export default function App() {
     if (!current.session) return
     stopSpeaking()
     const result = answer(current.session, given, current.progress, current.levels)
+    setStarUp(starUpMessage(current.levels, result.levels ?? current.levels))
     update({ ...current, session: result.session, progress: result.progress, levels: result.levels ?? current.levels })
     setFeedback({ correct: result.correct, message: result.message })
     setNotice('')
@@ -256,6 +266,7 @@ export default function App() {
     stopSpeaking()
     update({ ...current, session: continueAfterHint(current.session) })
     setFeedback(null)
+    setStarUp('')
   }
 
   function handleChannel(channel: number) {
@@ -302,7 +313,9 @@ export default function App() {
     stopSpeaking()
     setFeedback(null)
     setNotice('')
+    setStarUp('')
     setSettingsOpen(false)
+    setLevelsOpen(false)
     setView('dinle')
   }
 
@@ -333,7 +346,9 @@ export default function App() {
     setWeekDay(null)
     setFeedback(null)
     setNotice('')
+    setStarUp('')
     setSettingsOpen(false)
+    setLevelsOpen(false)
     setView('program')
   }
 
@@ -358,6 +373,7 @@ export default function App() {
     const r = answerDay(weeklyRef.current, currentKey(), weekDay.programId, weekDay.dayIndex, given, current.progress, current.levels)
     if (!r) return
     updateWeekly(r.saved)
+    setStarUp(starUpMessage(current.levels, r.levels))
     update({ ...current, progress: r.progress, levels: r.levels })
     setFeedback({ correct: r.correct, message: r.message.replace('Bugünkü planı bitirdin.', 'Dersi bitirdin.') })
     setNotice('')
@@ -385,6 +401,43 @@ export default function App() {
     setDayRun((n) => n + 1)
   }
 
+  /** "Bugün" sekmesi: süren plan ya da ders, bitmişse özet, hiçbiri yoksa dinleme ekranı. */
+  function goToday() {
+    stopSpeaking()
+    setSettingsOpen(false)
+    setLevelsOpen(false)
+    setStarUp('')
+    const current = savedRef.current
+    const session = current.session
+    if (session && session.phase !== 'bitti') return setView(viewFor(session))
+    if (current.pausedSession && current.pausedSession.phase !== 'bitti') return resumePlan()
+    const unfinished = unfinishedDay(weeklyRef.current, currentKey())
+    if (unfinished) {
+      setWeekDay(unfinished)
+      return setView('hafta-ders')
+    }
+    if (session?.phase === 'bitti' && current.lastPacketDate === todayKey()) return setView('bitti')
+    setView('dinle')
+  }
+
+  function handleTab(tab: Tab) {
+    if (tab === 'bugun') return goToday()
+    if (tab === 'dinle') return goListen()
+    if (tab === 'program') return openProgram()
+    stopSpeaking()
+    setSettingsOpen(false)
+    setLevelsOpen(true)
+    window.scrollTo({ top: 0 })
+  }
+
+  function activeTab(): Tab | null {
+    if (settingsOpen) return null
+    if (levelsOpen) return 'yildiz'
+    if (view === 'program' || view === 'hafta-ders') return 'program'
+    if (view === 'dinle') return 'dinle'
+    return 'bugun'
+  }
+
   function renderView() {
     const session = saved.session
     // Dönülebilecek yarım plan: süren oturum ya da ders yüzünden bekleyen günlük plan
@@ -398,6 +451,8 @@ export default function App() {
       const daySession = pw.sessions[dayKey(weekDay.programId, weekDay.dayIndex)]
       if (program && daySession) {
         return (
+          <>
+          {starUp && <StarBanner text={starUp} />}
           <WeeklyDayScreen
             key={`${weekDay.programId}-${weekDay.dayIndex}-${dayRun}`}
             program={program}
@@ -410,7 +465,9 @@ export default function App() {
             onRead={handleWeeklyRead}
             onRestart={handleWeeklyRestart}
             onBack={openProgram}
+            levels={saved.levels}
           />
+          </>
         )
       }
     }
@@ -452,18 +509,22 @@ export default function App() {
       return (
         <>
           {notice && <p className="banner banner-info">{notice}</p>}
-          <QuestionScreen session={session} feedback={feedback} onAnswer={handleAnswer} onContinue={handleContinue} />
+          {starUp && <StarBanner text={starUp} />}
+          <QuestionScreen session={session} feedback={feedback} onAnswer={handleAnswer} onContinue={handleContinue} levels={saved.levels} />
         </>
       )
     }
     if ((view === 'bitti' || view === 'ders') && session?.phase === 'bitti') {
       return (
+        <>
+        {starUp && <StarBanner text={starUp} />}
         <DoneScreen
           session={session}
           lastMessage={feedback && !feedback.correct ? feedback.message : ''}
           onListen={goListen}
           onResumePlan={paused ? resumePlan : undefined}
         />
+        </>
       )
     }
     return (
@@ -476,17 +537,20 @@ export default function App() {
     )
   }
 
+  const hasChannel = saved.channel !== null && view !== 'kanal'
+  const hasProgram = !!activeProgram(profileWeekly(weekly, profileKey(saved.profileId)))
+  const name = profileName(saved.profileId)
+
   return (
     <main className="app">
       <Header
         channel={saved.channel}
-        onProgram={
-          !settingsOpen && view !== 'program' && view !== 'kanal' && activeProgram(profileWeekly(weekly, profileKey(saved.profileId)))
-            ? openProgram
-            : undefined
-        }
-        onSettings={settingsOpen ? undefined : () => {
+        name={name}
+        stars={hasChannel ? totalStars(saved.levels) : null}
+        onStars={() => handleTab('yildiz')}
+        onSettings={settingsOpen || !hasChannel ? undefined : () => {
           stopSpeaking()
+          setLevelsOpen(false)
           setSettingsOpen(true)
         }}
       />
@@ -500,10 +564,37 @@ export default function App() {
           onListen={goListen}
           onClose={() => setSettingsOpen(false)}
         />
+      ) : levelsOpen ? (
+        <LevelsScreen levels={saved.levels} name={name} onBack={() => setLevelsOpen(false)} />
       ) : (
         renderView()
       )}
+      {hasChannel && <BottomNav active={activeTab()} hasProgram={hasProgram} onSelect={handleTab} />}
     </main>
+  )
+}
+
+/** Demo profilindeki ad ("Ayşe — ..." → "Ayşe") */
+function profileName(id: string | null): string | null {
+  const label = DEMO_PROFILES.find((p) => p.id === id)?.label
+  return label ? label.split(' — ')[0] : null
+}
+
+/** Bir işlemde yıldız arttıysa kutlama cümlesi. Yıldız azalması hiç gösterilmez. */
+function starUpMessage(before: StudentLevels, after: StudentLevels): string {
+  for (const s of STAR_SKILLS) {
+    const now = starsOf(after, s.code)
+    if (now > starsOf(before, s.code)) return `Yeni yıldız! ${s.label} işleminde artık ${now} yıldızın var.`
+  }
+  return ''
+}
+
+function StarBanner({ text }: { text: string }) {
+  return (
+    <p className="banner banner-star" role="status">
+      <Icon name="star" />
+      <span>{text}</span>
+    </p>
   )
 }
 

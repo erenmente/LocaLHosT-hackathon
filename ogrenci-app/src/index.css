@@ -47,7 +47,6 @@
 body {
   margin: 0;
   min-height: 100vh;
-  padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
   overflow-x: hidden;
 }
 
@@ -58,18 +57,82 @@ p {
 .app {
   max-width: 480px;
   margin: 0 auto;
-  padding: 10px 16px 32px;
+  padding: 0 16px calc(104px + env(safe-area-inset-bottom));
   display: grid;
   gap: 16px;
 }
 
 /* --- Üst çubuk --- */
+/* Öğretmen panelindeki gibi: beyaz, yapışkan, alt çizgili şerit; ekranın iki kenarına kadar uzanır */
 .header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  margin-inline: calc(50% - 50vw);
+  padding-top: env(safe-area-inset-top);
+  background: rgb(255 255 255 / 0.94);
+  border-bottom: 2px solid var(--border);
+  backdrop-filter: blur(8px);
+}
+
+.header-inner {
+  max-width: 480px;
+  margin: 0 auto;
+  min-height: 60px;
+  padding: 6px 16px;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 4px 0;
+  gap: 8px;
+}
+
+.header-chip {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--brand-soft);
+  color: var(--brand-deep);
+  font-size: 0.8rem;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+  max-width: 8em;
+}
+
+button.header-stars {
+  width: auto;
+  min-height: 44px;
+  padding: 4px 12px;
+  gap: 4px;
+  flex-shrink: 0;
+  background: var(--sun-soft);
+  color: var(--hint-ink);
+  border: 2px solid #f1d27a;
+  box-shadow: none;
+  font-size: 1rem;
+}
+
+button.header-stars .icon {
+  font-size: 1.2em;
+}
+
+button.header-stars .lit,
+.level-stars .lit {
+  color: var(--sun);
+}
+
+button.header-stars .icon,
+.level-stars .icon {
+  fill: currentColor;
+  stroke-width: 1.5;
+}
+
+.icon-button.header-settings {
+  width: 44px;
+  min-height: 44px;
+  font-size: 1.25rem;
+  box-shadow: none;
+  flex-shrink: 0;
 }
 
 .brand {
@@ -81,21 +144,21 @@ p {
 .brand-mark {
   display: grid;
   place-items: center;
-  width: 46px;
-  height: 46px;
-  border-radius: 14px;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
   background: var(--brand);
   color: white;
-  font-size: 26px;
-  box-shadow: var(--press) var(--brand-deep);
+  font-size: 22px;
 }
 
 h1 {
   margin: 0;
   color: var(--brand-deep);
-  font-size: 1.5rem;
+  font-size: 1.15rem;
   font-weight: 700;
-  letter-spacing: 0.02em;
+  letter-spacing: 0;
+  white-space: nowrap;
   line-height: 1.1;
 }
 
@@ -1207,5 +1270,249 @@ button.toggle-on {
   .toggle-track,
   .toggle-thumb {
     transition: none;
+  }
+}
+
+
+/* --- Öğretmen paneli dili: sayfa başlığı, numaralı adım, koyu özet kartı --- */
+.page-title {
+  display: grid;
+  gap: 4px;
+  padding-top: 6px;
+}
+
+.eyebrow {
+  color: var(--brand);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.page-title h2 {
+  font-size: 1.9rem;
+  line-height: 1.1;
+}
+
+.page-title .muted {
+  font-size: 0.95rem;
+}
+
+.step-badge {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--brand);
+  color: white;
+  font-weight: 700;
+  font-size: 1rem;
+}
+
+.step-badge-sun {
+  background: var(--sun);
+  color: var(--brand-deep);
+}
+
+.step-badge-sun .icon {
+  fill: currentColor;
+}
+
+/* Panelin "Özet ve yayın" kartı gibi koyu turkuaz */
+.card.summary-card {
+  background: var(--brand-deep);
+  border-color: var(--brand-deep);
+  color: white;
+}
+
+.summary-card h2 {
+  color: white;
+  font-size: 1.2rem;
+}
+
+.summary-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.summary-total {
+  font-size: 1.3rem;
+  font-weight: 600;
+  color: #b9dcd5;
+}
+
+.summary-total strong {
+  font-size: 3rem;
+  color: white;
+  line-height: 1;
+}
+
+.summary-note {
+  font-size: 0.9rem;
+  color: #cfe7e2;
+}
+
+.summary-tiles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.summary-tile {
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: rgb(255 255 255 / 0.1);
+  display: grid;
+  gap: 2px;
+}
+
+.summary-tile span {
+  font-size: 0.78rem;
+  color: #b9dcd5;
+}
+
+.summary-tile strong {
+  font-size: 1.05rem;
+}
+
+/* --- Yıldızlar (öğrenci seviyesi) --- */
+.level-stars {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: #d4e3df;
+  flex-shrink: 0;
+}
+
+.level-stars-sm {
+  font-size: 1.25rem;
+}
+
+.level-stars-md {
+  font-size: 1.6rem;
+}
+
+.level-stars-lg {
+  font-size: 2.2rem;
+}
+
+.summary-card .level-stars {
+  color: rgb(255 255 255 / 0.25);
+}
+
+.star-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.card.star-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+}
+
+.star-row-main {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.star-row-main strong {
+  font-size: 1.1rem;
+}
+
+/* Soru kartında o işlemin yıldızı */
+.question-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.banner-star {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--sun-soft);
+  color: var(--hint-ink);
+  border: 2px solid var(--sun);
+}
+
+.banner-star .icon {
+  flex-shrink: 0;
+  font-size: 1.6rem;
+  color: var(--sun);
+  fill: currentColor;
+}
+
+/* --- Alt menü --- */
+.bottom-nav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 10;
+  background: rgb(255 255 255 / 0.97);
+  border-top: 2px solid var(--border);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.bottom-nav-inner {
+  max-width: 480px;
+  margin: 0 auto;
+  display: flex;
+  gap: 4px;
+  padding: 6px 8px;
+}
+
+button.nav-tab {
+  flex: 1;
+  min-width: 0;
+  min-height: 64px;
+  padding: 6px 2px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  background: transparent;
+  color: var(--muted);
+  box-shadow: none;
+  border-radius: 14px;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+button.nav-tab .icon {
+  font-size: 1.6rem;
+}
+
+button.nav-tab:active:not(:disabled) {
+  transform: none;
+  box-shadow: none;
+  background: var(--brand-soft);
+}
+
+button.nav-tab-active {
+  background: var(--brand-soft);
+  color: var(--brand-deep);
+  font-weight: 700;
+}
+
+.nav-tab-active .nav-star {
+  color: var(--sun);
+  fill: currentColor;
+}
+
+@media (max-width: 360px) {
+  .header-chip {
+    display: none;
   }
 }
