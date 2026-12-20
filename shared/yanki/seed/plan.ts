@@ -4,7 +4,9 @@ import { lessonForPacket } from "../lessons";
 import { seededRandom, type Packet } from "../protocol";
 import { ureticiler as kesirler, type FractionCode } from "./kesirler";
 import { ureticiler as olcme, type MeasurementCode } from "./olcme";
+import { difficultyOf, type Difficulty, type StudentLevels } from "./adaptive";
 import { generateMath } from "./math";
+import { generateLeveledMath, LEVELED_SKILLS } from "./math-levels";
 import type { MathOp, Progress, Question } from "./types";
 
 /** Paketteki odak numarası sırası: 1 toplama, 2 çıkarma, 3 çarpma, 4 bölme */
@@ -84,8 +86,15 @@ function weakestTopic(progress: Progress, includeMeasurements: boolean): MathOp 
  * T paketi yalnızca seçilen dersin alıştırmalarını, G paketi günlük planı üretir.
  * Ortak sorular yalnızca pakete bağlıdır, her telefonda aynıdır. Kişisel tekrar soruları
  * (`review: true`) ilerlemeye göre matematiğin sonuna eklenir ve ortak soruları değiştirmez.
+ * `levels` (öğrencinin kazanım seviyeleri) verilirse dört işlem soruları öğrencinin seviyesine göre
+ * kolaylaşır ya da zorlaşır (bkz. buildPersonalPlan). Seviye kaydı yoksa plan aynen standart kalır.
  */
-export function buildDailyPlan(packet: Packet, progress: Progress = {}): Question[] {
+export function buildDailyPlan(packet: Packet, progress: Progress = {}, levels?: StudentLevels | null): Question[] {
+  return buildPersonalPlan(packet, progress, levels).questions;
+}
+
+/** Değişiklik öncesi standart plan. Yeni öğrenci ve öğretmen önizlemesi bunu görür. */
+function standardPlan(packet: Packet, progress: Progress): Question[] {
   if (packet.template === "T") {
     const lesson = lessonForPacket(packet);
     if (!lesson) return [];
@@ -135,4 +144,110 @@ export function updateProgress(progress: Progress, q: Question, correct: boolean
   if (q.step) return progress;
   const old = progress[q.skill] ?? { correct: 0, total: 0 };
   return { ...progress, [q.skill]: { correct: old.correct + (correct ? 1 : 0), total: old.total + 1 } };
+}
+
+// ---- Uyarlanabilir zorluk ----
+
+/** FNV-1a: metinden 32 bitlik tohum (aynı metin her cihazda aynı tohumu verir) */
+function hashSeed(text: string): number {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
+  return h >>> 0;
+}
+
+/**
+ * Bir plan yuvasındaki standart soruyu öğrencinin seviyesine göre değiştirir. Yalnızca dört işlem soruları
+ * değişir, işlem (kazanım) hep aynı kalır: öğretmenin seçtiği konunun dışına çıkılmaz.
+ * Seviye 2 ya da desteklenmeyen kazanım: standart soru aynen kalır.
+ */
+export function personalizeQuestion(slot: Question, index: number, difficulty: Difficulty, seen: Set<string>): Question {
+  const op = slot.math && !slot.step && LEVELED_SKILLS[slot.skill] === slot.math.op ? slot.math.op : null;
+  if (!op || difficulty === 2) return slot;
+  const rng = seededRandom(hashSeed(`${slot.id}|${index}|${difficulty}`));
+  const q = generateLeveledMath(rng, op, difficulty, seen);
+  return slot.review ? { ...q, review: true } : q;
+}
+
+/**
+ * Standart yuvalardan kişisel soruları kurar. `from` öncesindeki sorular `keep`'ten aynen alınır:
+ * çözülmüş sorular geriye dönük değişmez, yeni seviye yalnızca sonraki sorulara uygulanır.
+ * Aynı yuvalar, aynı seviyeler ve aynı `keep` her zaman aynı sonucu verir.
+ */
+export function personalizePlan(slots: Question[], levels: StudentLevels | null | undefined, keep: Question[] = [], from = 0): Question[] {
+  const seen = new Set(slots.flatMap((q) => [q.text, q.id]));
+  const out: Question[] = [];
+  slots.forEach((slot, i) => {
+    const q = i < from && keep[i] ? keep[i] : personalizeQuestion(slot, i, difficultyOf(levels, slot.skill), seen);
+    seen.add(q.text);
+    seen.add(q.id);
+    out.push(q);
+  });
+  return out;
+}
+
+/** Plandaki matematik kazanımları arasında başarısı en düşük olan (yalnızca öğretmenin gönderdiği konular). */
+function weakestInPlan(skills: string[], progress: Progress, levels: StudentLevels): string | null {
+  const rate = (skill: string) => {
+    const l = levels.skills[skill];
+    const p = progress[skill];
+    const rates: number[] = [];
+    const tried = l ? l.totalCorrect + l.totalWrong : 0;
+    if (l && tried >= REVIEW_MIN_TOTAL) rates.push(l.totalCorrect / tried);
+    if (p && p.total >= REVIEW_MIN_TOTAL) rates.push(p.correct / p.total);
+    const r = rates.length ? Math.min(...rates) : 1;
+    // Kolay seviyeye düşmüş kazanım zorlanılan kazanım sayılır
+    return l?.difficulty === 1 ? Math.min(r, REVIEW_BELOW - 0.1) : r;
+  };
+  let weakest: string | null = null;
+  for (const skill of skills) if (rate(skill) < REVIEW_BELOW && (weakest === null || rate(skill) < rate(weakest))) weakest = skill;
+  return weakest;
+}
+
+/**
+ * Kişisel plan. `slots` seviyeden bağımsız standart sorulardır (oturumda saklanır, seviye değişince
+ * kalan sorular bunlardan yeniden kurulur), `questions` öğrencinin göreceği sorulardır.
+ * Seviye kaydı verilmezse (öğretmen önizlemesi) ikisi de standart plandır; boş kayıt yeni öğrencidir ve kolaydan başlar.
+ * Seviye kaydı varsa tekrar soruları yalnızca plandaki matematik kazanımlarından, en çok zorlanılandan seçilir.
+ * Öğrenci geçmişi ses paketine girmez: aynı paket her telefonda o telefonun geçmişine göre açılır.
+ */
+export function buildPersonalPlan(
+  packet: Packet,
+  progress: Progress = {},
+  levels?: StudentLevels | null,
+): { questions: Question[]; slots: Question[] } {
+  // Seviye kaydı hiç verilmediyse (öğretmen önizlemesi) standart plan. Telefon her zaman bir kayıt verir;
+  // boş kayıt = yeni öğrenci, dört işlem soruları kolaydan başlar (DEFAULT_DIFFICULTY).
+  if (!levels) {
+    const questions = standardPlan(packet, progress);
+    return { questions, slots: questions };
+  }
+  const common = standardPlan(packet, {});
+  let slots = common;
+  if (packet.template === "G") {
+    const [, grade, day, level, , , , , seed] = packet.params;
+    const base = seed * 367 + day;
+    const math = common.filter((q) => q.subject === "mat");
+    const rest = common.filter((q) => q.subject !== "mat");
+    const skills = [...new Set(math.map((q) => q.skill))];
+    const weak = weakestInPlan(skills, progress, levels);
+    const seen = new Set<string>();
+    for (const q of math) {
+      seen.add(q.text);
+      if (q.math) {
+        const { op, a, b } = q.math;
+        seen.add(`${op}-${(op === "top" || op === "carp" ? [Math.min(a, b), Math.max(a, b)] : [a, b]).join("-")}`);
+      }
+    }
+    const reviewRng = seededRandom(base ^ 0x5eed0000);
+    const opLevel = levelForGrade(grade, level);
+    const op = weak ? LEVELED_SKILLS[weak] : undefined;
+    const review = weak && (op || weak in ureticiler)
+      ? Array.from({ length: REVIEW_COUNT }, () => ({
+          ...(op ? generateMath(reviewRng, op, opLevel, seen) : generateChoice(reviewRng, weak as SkillCode, seen)),
+          review: true,
+        }))
+      : [];
+    slots = [...math, ...review, ...rest];
+  }
+  return { questions: personalizePlan(slots, levels), slots };
 }

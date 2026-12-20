@@ -22,6 +22,8 @@ export type Question = {
   review?: boolean;
   /** İpucundan sonra gelen ara soru. İlerlemeye sayılmaz. */
   step?: boolean;
+  /** Öğrencinin seviyesine göre üretilen soru (1 kolay, 3 zor) ve işlemi, ör. "35 + 7" ya da "1245 + 368 + 497" */
+  adaptive?: { difficulty: 1 | 2 | 3; expr: string };
 };
 
 export type ErrorType =

@@ -27,6 +27,7 @@ const empty = {
   lastPacketRaw: null,
   lastPacketDate: null,
   progress: {},
+  levels: { skills: {}, processed: [] },
   session: null,
   profileId: null,
   seenPackets: [],
