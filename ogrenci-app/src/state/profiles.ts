@@ -2,7 +2,7 @@
  * Demo profilleri (A9). Kurgusal isimler; gerçek öğrenci verisi değil.
  * Aynı ses paketi her profilde o telefonun geçmişine göre açılır:
  * Telefon A çarpmada kolay seviyede → çarpma soruları kolaylaşır, sona 3 çarpma tekrar sorusu (review) eklenir.
- * Telefon B temiz → aynı paketle yalnızca ortak standart sorular gelir (ilk soru 35 + 27).
+ * Telefon B temiz → yeni öğrenci: dört işlem soruları kolaydan başlar, 3 doğruyla seviye yükselir.
  * Telefon C toplama ve çarpmada zor seviyede → bu sorular iki aşamalı problemlere dönüşür.
  */
 import { MATH_SKILLS } from "@shared/yanki/content/kazanimlar";
@@ -25,14 +25,20 @@ export const DEMO_PROFILES: { id: "A" | "B" | "C"; label: string; description: s
       [MATH_SKILLS.bol.code]: { correct: 7, total: 9 },
     },
     levels: {
-      skills: { [MATH_SKILLS.carp.code]: level(1, 2, 4) },
+      // Toplama, çıkarma ve bölmede orta seviyeye çıkmış; çarpmada kolayda kalmış
+      skills: {
+        [MATH_SKILLS.top.code]: level(2, 9, 1),
+        [MATH_SKILLS.cik.code]: level(2, 8, 2),
+        [MATH_SKILLS.carp.code]: level(1, 2, 4),
+        [MATH_SKILLS.bol.code]: level(2, 7, 2),
+      },
       processed: [],
     },
   },
   {
     id: "B",
     label: "Ali — yeni başlıyor",
-    description: "Henüz soru çözmemiş. Yalnızca öğretmenin gönderdiği ortak plan gelir.",
+    description: "Henüz soru çözmemiş. Dört işlem soruları kolaydan başlar, art arda 3 doğruyla zorlaşır.",
     progress: {},
     levels: { skills: {}, processed: [] },
   },

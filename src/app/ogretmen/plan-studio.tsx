@@ -558,8 +558,8 @@ export function PlanStudio() {
               </label>
             </div>
             <p className="mt-2 text-sm text-subtle">
-              Aynı tohum ve ayarlar her telefonda aynı soruları üretir. Kanal, öğrenci uygulamasındaki kanal ile aynı
-              olmalı.
+              Sorular telefonda öğrencinin seviyesine göre uyarlanır: yeni öğrenci kolaydan başlar, art arda 3 doğruyla
+              zorlaşır. Kanal, öğrenci uygulamasındaki kanal ile aynı olmalı.
             </p>
           </details>
 
@@ -677,7 +677,7 @@ export function PlanStudio() {
         {mode === "plan" && (
         <Panel>
           <h2 className="mb-1 text-lg font-bold text-brand-deep">Öğrencinin göreceği sorular</h2>
-          <p className="mb-4 text-sm text-subtle">Telefon aynı soruları kendisi üretir. İşaretli seçenek doğru cevaptır.</p>
+          <p className="mb-4 text-sm text-subtle">Örnek sorular. Telefonda dört işlem soruları öğrencinin seviyesine göre uyarlanır (yeni öğrenci kolaydan başlar, art arda 3 doğruyla zorlaşır). İşaretli seçenek doğru cevaptır.</p>
           {questions.length === 0 ? (
             <p className="rounded-2xl border-2 border-dashed border-line p-6 text-center text-subtle">
               Plan geçerli olunca sorular burada görünür.

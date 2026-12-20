@@ -44,51 +44,63 @@ function answers(levels, skill, results, prefix = "k") {
 
 // ---- Seviye kuralları ----
 
-test("yeni öğrenci her kazanımda orta seviyeden başlar", () => {
+test("yeni öğrenci her kazanımda kolay seviyeden başlar", () => {
   const s = skillLevel(emptyLevels(), TOP);
-  assert.deepEqual(s, { difficulty: 2, correctStreak: 0, wrongStreak: 0, totalCorrect: 0, totalWrong: 0, lastAttemptAt: 0 });
-  assert.equal(skillLevel(undefined, "F.4.2.1.1").difficulty, 2);
+  assert.deepEqual(s, { difficulty: 1, correctStreak: 0, wrongStreak: 0, totalCorrect: 0, totalWrong: 0, lastAttemptAt: 0 });
+  assert.equal(skillLevel(undefined, "F.4.2.1.1").difficulty, 1);
 });
 
+test("yeni öğrenci art arda 3 doğruyla kolaydan ortaya, 3 doğru daha ile zora çıkar", () => {
+  const three = answers(emptyLevels(), TOP, [true, true, true]);
+  assert.equal(skillLevel(three, TOP).difficulty, 2);
+  const six = answers(emptyLevels(), TOP, Array(6).fill(true));
+  assert.equal(skillLevel(six, TOP).difficulty, 3);
+  // Kolayda yanlışlar seviyeyi daha aşağı indirmez
+  assert.equal(skillLevel(answers(emptyLevels(), TOP, [false, false, false]), TOP).difficulty, 1);
+});
+
+/** Orta seviyeden başlayan kayıt: yükselme ve düşme kurallarını birlikte sınamak için */
+const MID = () => levelsWith({ [TOP]: 2, [CARP]: 2 });
+
 test("art arda 3 doğru seviyeyi yükseltir ve serileri sıfırlar", () => {
-  const two = answers(emptyLevels(), TOP, [true, true]);
+  const two = answers(MID(), TOP, [true, true]);
   assert.equal(skillLevel(two, TOP).difficulty, 2);
   assert.equal(skillLevel(two, TOP).correctStreak, 2);
-  const three = answers(emptyLevels(), TOP, [true, true, true]);
+  const three = answers(MID(), TOP, [true, true, true]);
   assert.deepEqual(skillLevel(three, TOP), { difficulty: 3, correctStreak: 0, wrongStreak: 0, totalCorrect: 3, totalWrong: 0, lastAttemptAt: 1002 });
 });
 
 test("art arda 2 yanlış seviyeyi düşürür ve serileri sıfırlar", () => {
-  const one = answers(emptyLevels(), TOP, [false]);
+  const one = answers(MID(), TOP, [false]);
   assert.equal(skillLevel(one, TOP).difficulty, 2);
-  const two = answers(emptyLevels(), TOP, [false, false]);
+  const two = answers(MID(), TOP, [false, false]);
   assert.deepEqual(skillLevel(two, TOP), { difficulty: 1, correctStreak: 0, wrongStreak: 0, totalCorrect: 0, totalWrong: 2, lastAttemptAt: 1001 });
 });
 
 test("doğru cevap yanlış serisini, yanlış cevap doğru serisini sıfırlar", () => {
-  const l = answers(emptyLevels(), TOP, [true, true, false, true, true, false, false]);
+  const l = answers(MID(), TOP, [true, true, false, true, true, false, false]);
   // 2 doğru, yanlış (seri bozulur), 2 doğru, 2 yanlış → seviye 1
   assert.equal(skillLevel(l, TOP).difficulty, 1);
-  const m = answers(emptyLevels(), TOP, [false, true, false, true, true, true]);
+  const m = answers(MID(), TOP, [false, true, false, true, true, true]);
   assert.equal(skillLevel(m, TOP).difficulty, 3);
   assert.equal(skillLevel(m, TOP).totalWrong, 2);
 });
 
 test("seviye 1'in altına ve 3'ün üstüne çıkmaz", () => {
-  const high = answers(emptyLevels(), TOP, Array(12).fill(true));
+  const high = answers(MID(), TOP, Array(12).fill(true));
   assert.equal(skillLevel(high, TOP).difficulty, 3);
   assert.equal(skillLevel(high, TOP).totalCorrect, 12);
-  const low = answers(emptyLevels(), TOP, Array(12).fill(false));
+  const low = answers(MID(), TOP, Array(12).fill(false));
   assert.equal(skillLevel(low, TOP).difficulty, 1);
   assert.equal(skillLevel(low, TOP).totalWrong, 12);
 });
 
 test("farklı kazanımlar birbirini etkilemez", () => {
-  let l = answers(emptyLevels(), TOP, [true, true, true]);
+  let l = answers(MID(), TOP, [true, true, true]);
   l = answers(l, CARP, [false, false]);
   assert.equal(skillLevel(l, TOP).difficulty, 3);
   assert.equal(skillLevel(l, CARP).difficulty, 1);
-  assert.equal(skillLevel(l, MATH_SKILLS.cik.code).difficulty, 2);
+  assert.equal(skillLevel(l, MATH_SKILLS.cik.code).difficulty, 1);
   assert.equal(skillLevel(l, TOP).totalWrong, 0);
 });
 
@@ -106,24 +118,28 @@ test("eski ya da bozuk seviye kaydı sorunsuz yüklenir", () => {
   assert.deepEqual(normalizeLevels("bozuk"), emptyLevels());
   const l = normalizeLevels({ skills: { [TOP]: { difficulty: 7, correctStreak: -1, totalCorrect: 4 }, x: 5 }, processed: ["a", 3] });
   assert.deepEqual(l, {
-    skills: { [TOP]: { difficulty: 2, correctStreak: 0, wrongStreak: 0, totalCorrect: 4, totalWrong: 0, lastAttemptAt: 0 } },
+    skills: { [TOP]: { difficulty: 1, correctStreak: 0, wrongStreak: 0, totalCorrect: 4, totalWrong: 0, lastAttemptAt: 0 } },
     processed: ["a"],
   });
 });
 
 // ---- Kişisel plan ----
 
-test("geçmiş yoksa standart plan; demo paketi değişmez, ilk soru 35 + 27", () => {
+test("kayıt verilmezse (öğretmen önizlemesi) standart plan; yeni öğrencide dört işlem kolaydan başlar", () => {
   for (const raw of ["daBfunQwbO6L", "Y1|7|1|G|1,4,12,2,10,5,5,3,22347|07"]) {
     const demo = decodePacket(raw);
     assert.ok(demo.ok, raw);
     const standard = buildDailyPlan(demo.packet);
     assert.equal(standard[0].text, "35 + 27 = ?");
-    assert.deepEqual(buildDailyPlan(demo.packet, {}, emptyLevels()), standard);
     assert.deepEqual(buildDailyPlan(demo.packet, {}, null), standard);
     const { questions, slots } = buildPersonalPlan(demo.packet, {}, emptyLevels());
-    assert.deepEqual(questions, standard);
-    assert.deepEqual(slots, standard);
+    assert.deepEqual(slots, standard, "yuvalar standart kalır");
+    const leveled = questions.filter((q) => q.subject === "mat" && LEVELED_SKILLS[q.skill]);
+    assert.ok(leveled.length > 0);
+    assert.ok(leveled.every((q) => q.adaptive?.difficulty === 1), "dört işlem soruları kolay");
+    // Türkçe ve fen değişmez
+    const others = (plan) => plan.filter((q) => q.subject !== "mat");
+    assert.deepEqual(others(questions), others(standard));
   }
 });
 
