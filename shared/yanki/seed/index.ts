@@ -8,3 +8,5 @@ export type { Diagnosis, ErrorType, MathOp, Progress, Question, Subject } from "
 export * from "./kazanimlar";
 export * as olcme from "./olcme";
 export { buildLesson } from "./lesson";
+export * from "./weekly";
+export * from "./weekly-support";
