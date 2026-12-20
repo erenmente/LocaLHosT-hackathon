@@ -9,6 +9,7 @@ import { cn } from "@/lib/cn";
 import { playPacket } from "./broadcast";
 import { LessonPreview, ModeSwitch, TopicPicker, TopicPreview, MODE_NOUN, type Mode } from "./lesson-parts";
 import { createTopicPacket, findTopic, TOPICS } from "@shared/yanki/topics";
+import { WeeklyStudio } from "./weekly-studio";
 
 /** Formdaki alanlar. Değerler metin olarak tutulur, böylece kutu geçici olarak boş kalabilir. */
 type FormKey = "kanal" | "seq" | "kutuphane" | "sinif" | "gun" | "zorluk" | "mat" | "turkce" | "fen" | "odak" | "tohum";
@@ -333,6 +334,15 @@ export function PlanStudio() {
       </div>
     );
   };
+
+  // Haftalık program kendi ekranında (W paketi); diğer yayın türlerinin durumu korunur
+  if (mode === "hafta")
+    return (
+      <div className="space-y-6">
+        <ModeSwitch mode={mode} onChange={setMode} />
+        <WeeklyStudio />
+      </div>
+    );
 
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
