@@ -17,6 +17,40 @@ const { QUESTION_BANK, validateBank } = await import("../content/banka.ts");
 const { decodePacket, encodePacket } = await import("../protocol.ts");
 const { createLessonPacket, LESSONS } = await import("../lessons.ts");
 const { buildLesson, kazanimBul } = await import("./index.ts");
+const { TOPICS, createTopicPacket, readTopic } = await import("../topics/index.ts");
+const { KAZANIMLAR } = await import("./kazanimlar.ts");
+
+test("katalog her kayıt için tek bir açıklama içerir, soru üretmez", () => {
+  assert.equal(TOPICS.length, KAZANIMLAR.length);
+  assert.equal(new Set(TOPICS.map(t => t.skill)).size, TOPICS.length);
+  for (const entry of KAZANIMLAR) {
+    const t = TOPICS.find(item => item.no === entry.no);
+    assert.ok(t, entry.kod);
+    assert.equal(t.subject, entry.ders);
+    assert.equal(t.skill, t.no === 41 ? "T.4.3.8" : entry.kod);
+    assert.ok(t.title.trim() && t.paragraphs.length >= 3);
+    assert.ok(t.paragraphs.every(p => p.trim() && !p.includes("?")), t.title);
+    const packet = createTopicPacket(7, 255, t.no);
+    const raw = encodePacket(packet);
+    assert.equal(raw.length, 12);
+    assert.deepEqual(readTopic(raw, 7), t);
+    assert.equal(readTopic(raw, 8), null);
+    assert.deepEqual(buildDailyPlan(packet), []);
+    assert.equal(buildLesson(raw, 7), null);
+  }
+});
+
+test("konu alıcısı bozuk, bilinmeyen ve farklı sürümdeki paketleri açmaz", () => {
+  assert.throws(() => createTopicPacket(256, 0, 12), RangeError);
+  assert.throws(() => createTopicPacket(1, -1, 12), RangeError);
+  assert.throws(() => createTopicPacket(1, 0, 255), RangeError);
+  assert.equal(readTopic("eksik", 7), null);
+  assert.equal(readTopic("daBfunQwbO6L", 7), null);
+  assert.equal(readTopic("0001I:Z19WOq", 7), null);
+  for (const params of [[1, 4, 255], [2, 4, 12], [1, 3, 12]]) {
+    assert.equal(readTopic(encodePacket({ channel: 7, seq: 1, template: "D", params }), 7), null);
+  }
+});
 
 const packet = (p = {}) => {
   const v = { sinif: 4, gun: 12, zorluk: 2, mat: 10, odak: 3, tohum: 8492, ...p };

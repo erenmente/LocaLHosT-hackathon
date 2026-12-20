@@ -652,6 +652,28 @@ input::placeholder {
   font-weight: 700;
 }
 
+/* D paketi: konu anlatımı */
+.topic-meta {
+  margin: 0 0 2px;
+  color: var(--muted);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.topic-text {
+  display: grid;
+  gap: 12px;
+}
+
+.topic-text p {
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: var(--brand-soft);
+  font-size: 1.1rem;
+  line-height: 1.6;
+}
+
 /* --- Gün sonu --- */
 .stars {
   display: flex;

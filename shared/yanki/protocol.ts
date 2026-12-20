@@ -12,7 +12,7 @@ export const PACKET_VERSION = "Y2";
 /** Okunabilir eski biçim. Yalnızca çözülür (eski kayıtlar, elle giriş) ve karşılaştırma testi için üretilir. */
 export const LEGACY_PACKET_VERSION = "Y1";
 
-export type TemplateCode = "G" | "T";
+export type TemplateCode = "G" | "T" | "D";
 
 type ParamSpec = { name: string; min: number; max: number };
 
@@ -39,6 +39,16 @@ export const TEMPLATES: Record<TemplateCode, TemplateSpec> = {
       { name: "fenSayisi", min: 0, max: 20 },
       { name: "odak", min: 0, max: 4 }, // 0 yok, 1 toplama, 2 çıkarma, 3 çarpma, 4 bölme
       { name: "tohum", min: 0, max: 65535 },
+    ],
+  },
+  // Sadece konu anlatımı. Metinler çevrimdışı kütüphaneden okunur.
+  D: {
+    code: "D",
+    label: "Konu anlatımı",
+    params: [
+      { name: "kutuphane", min: 1, max: 9 },
+      { name: "sinif", min: 1, max: 8 },
+      { name: "konuNo", min: 1, max: 255 },
     ],
   },
   // Telafi: tek bir kazanım için ek alıştırma (P2)
@@ -108,7 +118,7 @@ const BASE = BigInt(ALPHABET.length);
 export const SHORT_PACKET_LENGTH = 12;
 const VERSION_RADIX = BigInt(4);
 const VERSION_DIGIT = BigInt(2); // Y2. Biçim değişirse artır; eski uygulama "güncelle" der.
-const TEMPLATE_ORDER: TemplateCode[] = ["G", "T"]; // sıra değişmez, yeni tür sona eklenir
+const TEMPLATE_ORDER: TemplateCode[] = ["G", "T", "D"]; // sıra değişmez, yeni tür sona eklenir
 const TEMPLATE_RADIX = BigInt(4);
 const BYTE = BigInt(256);
 const MAX_VALUE = BASE ** BigInt(SHORT_PACKET_LENGTH);

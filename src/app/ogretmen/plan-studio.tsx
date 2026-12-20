@@ -7,7 +7,8 @@ import { buildDailyPlan, type Question, type Subject } from "@shared/yanki/seed"
 import { Alert, Badge, Button, Input, Label, Select, Textarea } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { playPacket } from "./broadcast";
-import { LessonPreview, ModeSwitch, type Mode } from "./lesson-parts";
+import { LessonPreview, ModeSwitch, TopicPicker, TopicPreview, MODE_NOUN, type Mode } from "./lesson-parts";
+import { createTopicPacket, findTopic, TOPICS } from "@shared/yanki/topics";
 
 /** Formdaki alanlar. Değerler metin olarak tutulur, böylece kutu geçici olarak boş kalabilir. */
 type FormKey = "kanal" | "seq" | "kutuphane" | "sinif" | "gun" | "zorluk" | "mat" | "turkce" | "fen" | "odak" | "tohum";
@@ -124,6 +125,9 @@ export function PlanStudio() {
   const [lessonNo, setLessonNo] = useState<number>(LESSONS[0]?.no ?? 12);
   const [lessonCount, setLessonCount] = useState("5");
   const lesson = LESSONS.find((l) => l.no === lessonNo) ?? LESSONS[0];
+  // Konu anlatımı (D paketi): yalnızca okuma metni, soru yok
+  const [topicNo, setTopicNo] = useState<number>(TOPICS[0]?.no ?? 1);
+  const topic = findTopic(topicNo) ?? TOPICS[0];
 
   // Tarayıcıya özgü değerler (bugünün günü, rastgele tohum, kayıtlı kanal/paket no) yalnızca istemcide
   useEffect(() => {
@@ -157,6 +161,7 @@ export function PlanStudio() {
   const error = useMemo(() => {
     if (!inRange(form.kanal, 0, 255)) return "Kanal 0–255 arasında olmalı.";
     if (!inRange(form.seq, 0, 255)) return "Paket no 0–255 arasında olmalı.";
+    if (mode === "konu") return topic ? null : "Konu seçin.";
     if (mode === "ders") {
       if (!inRange(lessonCount, 1, 20)) return "Alıştırma sayısı 1–20 arasında olmalı.";
       if (!inRange(form.tohum, 0, 65535)) return "Soru tohumu 0–65535 arasında olmalı.";
@@ -168,10 +173,14 @@ export function PlanStudio() {
     if (!inRange(form.gun, 1, 366)) return "Gün no 1–366 arasında olmalı.";
     if (!inRange(form.tohum, 0, 65535)) return "Soru tohumu 0–65535 arasında olmalı.";
     return validateParams("G", params);
-  }, [form, params, mode, lessonCount]);
+  }, [form, params, mode, lessonCount, topic]);
 
   const planKey = JSON.stringify(
-    mode === "plan" ? [mode, form.kanal, params, longFormat] : [mode, form.kanal, lesson.no, lessonCount, form.tohum, longFormat],
+    mode === "plan"
+      ? [mode, form.kanal, params, longFormat]
+      : mode === "konu"
+        ? [mode, form.kanal, topic?.no, longFormat]
+        : [mode, form.kanal, lesson.no, lessonCount, form.tohum, longFormat],
   );
   const packet: Packet | null = useMemo(() => {
     if (error) return null;
@@ -181,6 +190,7 @@ export function PlanStudio() {
     const seq = changed ? (formSeq + 1) % 256 : formSeq;
     if (mode === "plan") return { channel, seq, template: "G", params };
     try {
+      if (mode === "konu") return createTopicPacket(channel, seq, topic.no);
       return createLessonPacket({
         channel,
         seq,
@@ -191,7 +201,7 @@ export function PlanStudio() {
     } catch {
       return null;
     }
-  }, [error, form.kanal, form.seq, form.tohum, params, lastSent, planKey, mode, lesson, lessonCount]);
+  }, [error, form.kanal, form.seq, form.tohum, params, lastSent, planKey, mode, lesson, lessonCount, topic]);
   const packetText = useMemo(
     () => (packet ? (longFormat ? encodePacketLong(packet) : encodePacket(packet)) : ""),
     [packet, longFormat],
@@ -327,6 +337,12 @@ export function PlanStudio() {
     <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
       <div className="space-y-6">
         <ModeSwitch mode={mode} onChange={setMode} />
+
+        {mode === "konu" && (
+          <TopicPicker selected={topic} onSelect={setTopicNo} error={ready ? error : null}>
+            {numberField("kanal", "Kanal (sınıf no)", 0, 255)}
+          </TopicPicker>
+        )}
 
         {mode === "ders" && (
           <Panel>
@@ -585,7 +601,7 @@ export function PlanStudio() {
         <section className="overflow-hidden rounded-[20px] bg-brand-deep p-6 text-white">
           <h2 className="mb-4 flex items-center gap-3 text-xl font-bold">
             <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-sun text-base font-bold text-brand-deep">
-              {mode === "ders" ? 2 : 3}
+              {mode === "plan" ? 3 : 2}
             </span>
             Sesle yayınla
           </h2>
@@ -593,13 +609,15 @@ export function PlanStudio() {
           <div className="mb-4 flex items-center gap-5">
             <Speaker live={publishing} />
             <p className="min-w-0 flex-1 text-lg text-white/85">
-              {packet && mode === "ders"
+              {packet && mode === "konu"
+                ? `Konu anlatımı: ${topic.title}. ${topic.paragraphs.length} paragraf, soru yok. Kanal ${packet.channel}, paket no ${packet.seq}.`
+                : packet && mode === "ders"
                 ? `Kesir dersi: ${lesson.title}. ${lesson.notes.length} not, ${questions.length} alıştırma. Kanal ${packet.channel}, paket no ${packet.seq}.`
                 : packet
                 ? `${questions.length} soru, ${zorlukLabel?.toLocaleLowerCase("tr-TR")}${
                     form.odak !== "0" && odakLabel ? `, odak ${odakLabel.toLocaleLowerCase("tr-TR")}` : ""
                   }. Kanal ${packet.channel}, paket no ${packet.seq}.`
-                : `${mode === "ders" ? "Ders" : "Plan"} hazır olunca paket burada görünür.`}
+                : `${MODE_NOUN[mode].title} hazır olunca paket burada görünür.`}
             </p>
           </div>
           {!ready ? (
@@ -607,7 +625,7 @@ export function PlanStudio() {
           ) : packetText ? (
             <PacketChars text={packetText} />
           ) : (
-            <p className="text-xl font-semibold text-sun">{mode === "ders" ? "Ders" : "Plan"} geçersiz. Soldaki kırmızı alanı düzeltin.</p>
+            <p className="text-xl font-semibold text-sun">{MODE_NOUN[mode].title} geçersiz. Soldaki kırmızı alanı düzeltin.</p>
           )}
 
           <div className="mt-6 flex flex-wrap items-center gap-3">
@@ -636,9 +654,9 @@ export function PlanStudio() {
             {publishing
               ? "Paket hoparlörden 3 kez çalınıyor. Telefonlar hoparlörü duyacak kadar yakın olsun."
               : isSent && published.mode === "ggwave"
-                ? `Yayınlandı. Dinleyen telefonlar ${mode === "ders" ? "dersi" : "planı"} açmış olmalı. Geç kalanlar için tekrar yayınlayabilirsiniz.`
+                ? `Yayınlandı. Dinleyen telefonlar ${MODE_NOUN[mode].acc} açmış olmalı. Geç kalanlar için tekrar yayınlayabilirsiniz.`
                 : packet && published && !isSent && published.mode === "ggwave"
-                  ? `${mode === "ders" ? "Ders" : "Plan"} değişti. Yeni paket henüz yayınlanmadı.`
+                  ? `${MODE_NOUN[mode].title} değişti. Yeni paket henüz yayınlanmadı.`
                   : "Paket hoparlörden 3 kez çalınır. Kayıt alıp radyodan da yayınlayabilirsiniz."}
           </p>
 
@@ -653,6 +671,7 @@ export function PlanStudio() {
         </section>
 
         {mode === "ders" && <LessonPreview notes={lesson.notes} questions={questions} />}
+        {mode === "konu" && topic && <TopicPreview topic={topic} />}
 
         {mode === "plan" && (
         <Panel>
