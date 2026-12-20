@@ -40,19 +40,49 @@ export async function speak(text: string): Promise<void> {
     return
   }
 
+  speakInBrowser(spoken)
+}
+
+// Firefox (macOS) okuma sürerken cancel() çağrılınca ses sistemini kilitliyor; sonraki okumalar ya hiç
+// başlamıyor ya da varsayılan İngilizce sesle çıkıyor. Bu yüzden Firefox'ta okuma kesilmez: yeni metin
+// sıraya alınır, sıradaki yalnızca en son istenen metindir.
+const cannotCancel = typeof navigator !== 'undefined' && /firefox/i.test(navigator.userAgent)
+let current: SpeechSynthesisUtterance | null = null // Chrome'un okumayı yarıda bırakmaması için referans tutulur
+let queued: string | null = null
+
+function speakInBrowser(spoken: string): void {
   try {
     const synth = window.speechSynthesis
     if (!synth) return
+    if (cannotCancel && synth.speaking) {
+      // Zaten bu metni okuyorsa tekrar basış yok sayılır, farklıysa bitince okunur
+      queued = current?.text === spoken ? null : spoken
+      return
+    }
     synth.cancel()
-    const utterance = new SpeechSynthesisUtterance(spoken)
-    utterance.lang = LANG
-    utterance.rate = RATE
-    const voice = synth.getVoices().find((v) => v.lang.toLowerCase().replace('_', '-').startsWith('tr'))
-    if (voice) utterance.voice = voice
-    synth.speak(utterance)
+    startUtterance(synth, spoken)
   } catch {
     // Ses yok: sessizce geç
   }
+}
+
+function startUtterance(synth: SpeechSynthesis, spoken: string): void {
+  const utterance = new SpeechSynthesisUtterance(spoken)
+  utterance.lang = LANG
+  utterance.rate = RATE
+  const voice = synth.getVoices().find((v) => v.lang.toLowerCase().replace('_', '-').startsWith('tr'))
+  if (voice) utterance.voice = voice
+  const finish = () => {
+    if (current !== utterance) return
+    current = null
+    const next = queued
+    queued = null
+    if (next) startUtterance(synth, next)
+  }
+  utterance.onend = finish
+  utterance.onerror = finish
+  current = utterance
+  synth.speak(utterance)
 }
 
 export function stopSpeaking(): void {
@@ -61,8 +91,12 @@ export function stopSpeaking(): void {
     void TextToSpeech.stop().catch(() => {})
     return
   }
+  queued = null
   try {
-    window.speechSynthesis?.cancel()
+    const synth = window.speechSynthesis
+    // Firefox'ta kesmek ses sistemini bozar: o anki cümle bitsin, sıradaki iptal edilsin
+    if (!synth || (cannotCancel && synth.speaking)) return
+    synth.cancel()
   } catch {
     // yok say
   }
