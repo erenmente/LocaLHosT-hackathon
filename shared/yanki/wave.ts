@@ -192,22 +192,33 @@ export async function decodeSamples(samples: Float32Array, sampleRate: number = 
 }
 
 /** Paketi hoparlörden çalar (repeat kez, aralarda ~0,5 sn sessizlik). Çalma bitince tamamlanır. */
-export async function sendPacket(text: string, opts: { repeat?: number; volume?: number } = {}): Promise<void> {
+export async function sendPacket(text: string, opts: { repeat?: number; volume?: number; signal?: AbortSignal } = {}): Promise<void> {
+  const abort = opts.signal;
+  abort?.throwIfAborted();
   const AC = getAudioContextClass();
   const ctx = new AC();
   try {
     if (ctx.state === "suspended") await ctx.resume();
+    abort?.throwIfAborted();
     const once = await encodeOnce(text, ctx.sampleRate, opts.volume ?? DEFAULT_VOLUME);
+    abort?.throwIfAborted();
     const signal = repeatWithGaps(once, ctx.sampleRate, opts.repeat ?? 3);
     const buffer = ctx.createBuffer(1, signal.length, ctx.sampleRate);
     buffer.getChannelData(0).set(signal);
     const source = ctx.createBufferSource();
     source.buffer = buffer;
     source.connect(ctx.destination);
-    await new Promise<void>((resolve) => {
-      source.onended = () => resolve();
-      source.start();
-    });
+    const stop = () => source.stop();
+    try {
+      await new Promise<void>((resolve) => {
+        source.onended = () => resolve();
+        source.start();
+        abort?.addEventListener("abort", stop, { once: true });
+      });
+      abort?.throwIfAborted();
+    } finally {
+      abort?.removeEventListener("abort", stop);
+    }
   } finally {
     await ctx.close().catch(() => {});
   }
