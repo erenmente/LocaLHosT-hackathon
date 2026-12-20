@@ -1060,3 +1060,151 @@ button.toggle-on {
     transition: none;
   }
 }
+
+/* --- Haftalık program --- */
+.program-button {
+  width: auto;
+  min-height: 48px;
+  padding: 6px 10px;
+  gap: 6px;
+  flex-shrink: 0;
+  font-size: 0.9rem;
+  background: var(--brand-soft);
+  color: var(--brand-deep);
+  box-shadow: var(--press) #a9d9ce;
+}
+
+.program-button:active:not(:disabled) {
+  box-shadow: 0 1px 0 #a9d9ce;
+}
+
+.block {
+  display: block;
+}
+
+.day-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+/* Gün kartı: solda durum işareti, ortada gün/ders/konu, sağda durum etiketi */
+button.day-card {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 88px;
+  padding: 12px 14px;
+  text-align: left;
+  color: var(--text);
+  border: 2px solid var(--border);
+  box-shadow: var(--press) var(--border);
+  font-weight: 500;
+}
+
+button.day-card:active:not(:disabled) {
+  box-shadow: 0 1px 0 var(--border);
+}
+
+.day-mark {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--card);
+  color: var(--muted);
+  font-size: 1.2rem;
+  font-weight: 700;
+  border: 2px solid var(--border);
+}
+
+.day-tamam .day-mark {
+  background: var(--ok);
+  border-color: var(--ok);
+  color: white;
+}
+
+.day-bugun,
+.day-devam {
+  border-color: var(--brand) !important;
+  outline: 3px solid var(--brand-soft);
+}
+
+.day-bugun .day-mark,
+.day-devam .day-mark {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: white;
+}
+
+.day-body {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.day-top {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  color: var(--brand-deep);
+}
+
+.day-subject {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.day-card .day-subject .icon {
+  padding: 0;
+  background: none;
+  color: inherit;
+}
+
+.day-topic {
+  font-weight: 700;
+  font-size: 1.05rem;
+  overflow-wrap: anywhere;
+}
+
+.day-meta {
+  color: var(--muted);
+}
+
+.day-state {
+  font-size: 0.8rem;
+  padding: 4px 10px;
+  white-space: nowrap;
+  background: var(--card);
+  color: var(--muted);
+}
+
+.state-tamam {
+  background: var(--ok-soft);
+  color: var(--ok-dark);
+}
+
+.state-bugun,
+.state-devam {
+  background: var(--brand);
+  color: white;
+}
+
+.state-gecmis {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+
+/* Dar ekranda yalnızca ikon */
+@media (max-width: 400px) {
+  .program-label {
+    display: none;
+  }
+}

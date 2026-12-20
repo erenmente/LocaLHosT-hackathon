@@ -95,6 +95,27 @@ Eski okunabilir biçim (Y1, ~34 karakter) hâlâ **çözülür** (eski .wav kay�
 
 Kod: `shared/yanki/protocol.ts` (hazır, test edildi). Herkes `encodePacket` / `decodePacket` kullanır, kendi ayrıştırıcısını yazmaz.
 
+### Haftalık program paketi (W)
+
+Tek yayınla 1, 3, 5 ya da 7 günlük program. Y2 ile aynı yöntem (karışık taban, CRC-8, Z85), sürüm hanesi 3 (Y2'de 2), bu yüzden eski çözücü W paketini "farklı sürüm" diye reddeder. Uzunluk: 1 gün 12, 3 gün 15, 5 gün 18, 7 gün 21 karakter (ggwave'de 1,6 / 1,7 / 1,8 / 2,1 sn, tek tekrar).
+
+| Alan | Aralık |
+|---|---|
+| içerik sürümü | 1–7 (cihaz yalnızca bildiğini açar, şu an 1) |
+| kanal | 0–255 |
+| yayın no | 0–65535 (kanal + yayın no = programın kimliği) |
+| başlangıç günü | 2026-01-01 ile 2037-03-19 arası |
+| gün sayısı | 1, 3, 5, 7 |
+| tohum | 0–65535 (her gün için ayrı tohum türetilir) |
+| her gün: konu no | `shared/yanki/topics` kataloğundaki konu (1–127 aralığında) |
+| her gün: soru sayısı | 0 (yalnızca konu anlatımı), 5, 10, 15; konunun kapasitesine göre |
+
+Kod: `shared/yanki/weekly.ts` (`encodeWeekly`, `decodeWeekly`, `decodeBroadcast`), destek tablosu `shared/yanki/seed/weekly-support.ts`, üretim ve cihaz kaydı `shared/yanki/seed/weekly.ts`. Test: `node --test shared/yanki/weekly-test.mjs`.
+
+### Telefondan telefona aktarım (G, T, D, W)
+
+Öğrenci telefonu aldığı **orijinal yayın paketini** aynen tekrar çalar; cevap, profil, seviye ve ilerleme pakete girmez, alıcı programı kendi kaydıyla açar. Tek kart (`ogrenci-app/src/components/ShareCard.tsx`) ve tek ses motoru (`ogrenci-app/src/audio/share.ts`, ortak `encodeToSamples`, 3 tekrar, durdurulabilir) kullanılır. Hangi metnin aktarılacağı: G/T `state/relay.ts → relayPacket` (yalnızca kabul edilip `seenPackets`'e giren paket, takvimden üretilen plan aktarılmaz), D `relayTopicPacket`, W `state/weekly.ts → shareText`. Test: `ogrenci-app/tests/telefon-aktar.test.mjs` (her tür için iki ardışık ses aktarımı). Demo WAV'ları: `docs/demo/haftalik/` (`node --import ./tests/_hooks.mjs scripts/haftalik-demo-wav.mjs <klasör>`).
+
 ## 4. Öğrenme motoru (Mali, `shared/yanki/seed/`)
 
 Arayüzden bağımsız, saf TypeScript. Hem APK hem öğretmen önizlemesi kullanır.
