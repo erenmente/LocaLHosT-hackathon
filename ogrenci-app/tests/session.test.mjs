@@ -188,3 +188,15 @@ test("T paketi (kesir dersi) önce notları, sonra o konunun alıştırmaların�
   assert.ok(s.lesson && s.lesson.notes.length > 0);
   assert.equal(buildLesson(raw, 8), null, "başka kanalın dersi açılmaz");
 });
+
+test("D paketi (konu anlatımı) telefondaki kütüphaneden açılır, başka kanalda açılmaz", async () => {
+  const { createTopicPacket, readTopic, TOPICS } = await import("@shared/yanki/topics");
+  const { encodePacket } = await import("@shared/yanki/protocol");
+  const first = TOPICS[0];
+  const raw = encodePacket(createTopicPacket(7, 4, first.no));
+  const topic = readTopic(raw, 7);
+  assert.ok(topic, "konu açılmalı");
+  assert.equal(topic.title, first.title);
+  assert.ok(topic.paragraphs.length > 0);
+  assert.equal(readTopic(raw, 8), null);
+});
