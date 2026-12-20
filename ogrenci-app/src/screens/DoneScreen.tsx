@@ -7,6 +7,8 @@ type Props = {
   session: SessionState
   lastMessage: string
   onListen: () => void
+  /** Ders bitti ve yarım kalan günlük plan varsa ona dönüş */
+  onResumePlan?: () => void
 }
 
 function encouragement(correct: number, total: number): string {
@@ -17,7 +19,7 @@ function encouragement(correct: number, total: number): string {
 }
 
 // Gün sonu: doğru sayısı, ders bazında özet, cesaretlendirici mesaj.
-export function DoneScreen({ session, lastMessage, onListen }: Props) {
+export function DoneScreen({ session, lastMessage, onListen, onResumePlan }: Props) {
   const result = summary(session)
   const message = encouragement(result.correct, result.total)
   const ratio = result.total === 0 ? 0 : result.correct / result.total
@@ -62,6 +64,11 @@ export function DoneScreen({ session, lastMessage, onListen }: Props) {
         <p className="muted next-note">
           <Icon name="radio" /> Yarın yeni plan sesle gelecek.
         </p>
+        {onResumePlan && (
+          <button type="button" className="big" onClick={onResumePlan}>
+            Günlük plana devam et
+          </button>
+        )}
         <button type="button" className="secondary" onClick={onListen}>
           Yeni planı dinle
         </button>

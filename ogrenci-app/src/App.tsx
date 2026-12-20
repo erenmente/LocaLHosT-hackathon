@@ -23,6 +23,23 @@ const LIBRARY_VERSION = 1
 
 type Boot = { saved: SavedState; view: View; notice: string }
 
+/** Yarım kalan günlük planı geri getirir (ders oturumunun yerine). */
+function resumeState(s: SavedState): SavedState {
+  return { ...s, session: s.pausedSession, pausedSession: null }
+}
+
+/** Oturuma başlanmışsa soru ekranı, başlanmamışsa plan özeti. */
+function viewFor(session: SavedState['session']): View {
+  return session && (session.index > 0 || session.results.length > 0) ? 'ders' : 'plan'
+}
+
+/** Ders paketi gelirken bekletilecek günlük plan: yarım kalan G planı (ders değil) ya da zaten bekleyen. */
+function planToPause(s: SavedState): SavedState['pausedSession'] {
+  const session = s.session
+  if (session && !session.lesson && session.phase !== 'bitti') return session
+  return s.pausedSession
+}
+
 // Açılış: yarım plan varsa sürdür (A6); yoksa ve yayın gelmediyse çevrimdışı takvimle günü aç (A7).
 function boot(): Boot {
   const saved = loadState()
@@ -32,6 +49,13 @@ function boot(): Boot {
   if (session && session.phase !== 'bitti') {
     const started = session.index > 0 || session.results.length > 0
     return { saved, view: started ? 'ders' : 'plan', notice: started ? 'Kaldığın yerden devam ediyorsun.' : '' }
+  }
+
+  // Ders bitmiş ama yarım kalan günlük plan bekliyorsa ona dön
+  if (saved.pausedSession && saved.pausedSession.phase !== 'bitti') {
+    const resumed = resumeState(saved)
+    saveState(resumed)
+    return { saved: resumed, view: viewFor(resumed.session), notice: 'Yarım kalan günlük planına devam ediyorsun.' }
   }
 
   const today = todayKey()
@@ -116,7 +140,7 @@ export default function App() {
       const notes = lesson.steps[0].content.kind === 'notes' ? [...lesson.steps[0].content.notes] : []
       const session = startSession(packet, text, current.progress, { title: lesson.title, notes })
       if (session.questions.length === 0) return { kind: 'hata', message: 'Ders boş geldi, tekrar dinleniyor.' }
-      update({ ...current, session, seenPackets: [...current.seenPackets, text] })
+      update({ ...current, session, pausedSession: planToPause(current), seenPackets: [...current.seenPackets, text] })
       setFeedback(null)
       setNotice('')
       setView('plan')
@@ -129,6 +153,7 @@ export default function App() {
     update({
       ...current,
       session,
+      pausedSession: null,
       lastPacketRaw: text,
       lastPacketDate: todayKey(),
       seenPackets: [...current.seenPackets, text],
@@ -172,6 +197,7 @@ export default function App() {
       progress: structuredClone(profile.progress),
       profileId: profile.id,
       session: null,
+      pausedSession: null,
       seenPackets: [],
       lastPacketRaw: null,
       lastPacketDate: null,
@@ -203,15 +229,29 @@ export default function App() {
   /** Yarım plan varsa dinleme ekranından ona dönüş: başlanmışsa soruya, başlanmamışsa plan özetine. */
   function backToPlan() {
     const session = savedRef.current.session
-    if (!session || session.phase === 'bitti') return
-    setView(session.index > 0 || session.results.length > 0 ? 'ders' : 'plan')
+    if (!session || session.phase === 'bitti') return resumePlan()
+    setView(viewFor(session))
+  }
+
+  /** Ders bitince (ya da dinleme ekranından) bekleyen günlük plana dönüş. */
+  function resumePlan() {
+    const current = savedRef.current
+    if (!current.pausedSession || current.pausedSession.phase === 'bitti') return
+    stopSpeaking()
+    const next = resumeState(current)
+    update(next)
+    setFeedback(null)
+    setNotice('Yarım kalan günlük planına devam ediyorsun.')
+    setView(viewFor(next.session))
   }
 
   function renderView() {
     const session = saved.session
+    // Dönülebilecek yarım plan: süren oturum ya da ders yüzünden bekleyen günlük plan
+    const paused = saved.pausedSession !== null && saved.pausedSession.phase !== 'bitti'
+    const resumable = (session !== null && session.phase !== 'bitti') || paused
     if (view === 'kanal' || saved.channel === null) return <ChannelScreen onSave={handleChannel} />
     if (view === 'konu' && topic) {
-      const resumable = session !== null && session.phase !== 'bitti'
       return <TopicScreen topic={topic} onBackToPlan={resumable ? backToPlan : undefined} onListen={goListen} />
     }
     if (view === 'plan' && session) {
@@ -241,10 +281,10 @@ export default function App() {
           session={session}
           lastMessage={feedback && !feedback.correct ? feedback.message : ''}
           onListen={goListen}
+          onResumePlan={paused ? resumePlan : undefined}
         />
       )
     }
-    const resumable = session !== null && session.phase !== 'bitti'
     return (
       <ListenScreen
         channel={saved.channel}

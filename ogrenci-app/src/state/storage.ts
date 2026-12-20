@@ -14,6 +14,8 @@ export type SavedState = {
   session: SessionState | null;
   profileId: string | null;
   seenPackets: string[];
+  /** Ders (T) paketi gelince yarım kalan günlük plan burada bekler; ders bitince ona dönülür. */
+  pausedSession: SessionState | null;
 };
 
 const KEY = "yanki:v1";
@@ -48,6 +50,7 @@ function defaults(): SavedState {
     session: null,
     profileId: null,
     seenPackets: [],
+    pausedSession: null,
   };
 }
 
@@ -120,6 +123,7 @@ export function loadState(): SavedState {
     seenPackets: Array.isArray(data.seenPackets)
       ? lastSeen(data.seenPackets.filter((x): x is string => typeof x === "string"))
       : base.seenPackets,
+    pausedSession: cleanSession(data.pausedSession),
   };
 }
 

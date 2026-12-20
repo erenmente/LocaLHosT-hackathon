@@ -30,6 +30,7 @@ const empty = {
   session: null,
   profileId: null,
   seenPackets: [],
+  pausedSession: null,
 };
 
 test("kayıt yoksa varsayılanlar", () => {
@@ -160,4 +161,24 @@ test("localStorage hata fırlatırsa uygulama çökmez", () => {
   assert.doesNotThrow(() => saveState({ ...empty, channel: 1 }));
   assert.doesNotThrow(() => resetState());
   removeStorage();
+});
+
+test("ders gelince bekleyen günlük plan kaydedilir ve geri yüklenir", () => {
+  fakeStorage();
+  const paused = {
+    packetRaw: "G-paket",
+    day: 1,
+    questions: [{ id: "q1", subject: "mat", skill: "M.4.1", text: "2 + 2 = ?", answer: "4" }],
+    index: 0,
+    phase: "soru",
+    hint: null,
+    stepQuestion: null,
+    firstTry: true,
+    results: [],
+  };
+  saveState({ ...empty, channel: 7, pausedSession: paused });
+  assert.deepEqual(loadState().pausedSession, paused);
+  // Bozuk bekleyen plan sessizce düşer
+  saveState({ ...empty, channel: 7, pausedSession: { phase: "soru" } });
+  assert.equal(loadState().pausedSession, null);
 });

@@ -125,6 +125,35 @@ export function applyTextOverrides(p: PlanParams, text: string): PlanParams {
   return out;
 }
 
+type SubjectKey = "mat" | "turkce" | "fen";
+
+// Ders adından sonra gelebilecek ekler: "türkçeye", "fene", "matematikten"
+const SUFFIX = "(?:'?(?:ye|ya|e|a|y[ıiuü]|[ıiuü]|den|dan|ten|tan))?";
+const WORD_END = "(?![a-zçğıöşü])";
+
+/**
+ * Cümlede öne çıkarılan ve azaltılan dersler:
+ * "Türkçe ağırlıklı", "fene ağırlık ver", "daha çok matematik", "Türkçe de az olsun".
+ */
+export function subjectEmphasis(text: string): { more: SubjectKey[]; less: SubjectKey[] } {
+  const t = lower(text);
+  const more: SubjectKey[] = [];
+  const less: SubjectKey[] = [];
+  for (const { key, re } of SUBJECTS) {
+    const subj = `(?:${re})${SUFFIX}${WORD_END}`;
+    const after = (words: string) =>
+      new RegExp(`${subj}\\s*(?:dersi\\s*|de\\s+|da\\s+|sorusu\\s*|soruları\\s*)?(?:${words})`).test(t);
+    const before = (words: string) => new RegExp(`(?:${words})\\s+${subj}`).test(t);
+    if (
+      after("ağırlık|odaklı|yoğun|öncelik|(?:daha\\s+)?(?:çok|fazla|bol)" + WORD_END) ||
+      before("daha\\s+çok|daha\\s+fazla|çoğunlukla|ağırlıklı\\s+olarak|bolca|özellikle")
+    )
+      more.push(key);
+    else if (after(`(?:daha\\s+)?az${WORD_END}|azalt`) || before("daha\\s+az|az\\s+miktarda")) less.push(key);
+  }
+  return { more, less };
+}
+
 /** Yapay zekâ olmadan cümleden plan çıkarır (Ollama çalışmazsa yedek). */
 export function keywordPlan(text: string): { params: PlanParams; aciklama: string } {
   const t = lower(text);
@@ -157,12 +186,21 @@ export function keywordPlan(text: string): { params: PlanParams; aciklama: strin
         : ["mat", "turkce", "fen"];
 
   const explicitSum = Object.values(explicit).reduce((a, b) => a + b, 0);
+  // "Türkçe ağırlıklı", "fen az olsun" gibi vurgular (açık sayı verilen derslere dokunmaz)
+  const emphasis = subjectEmphasis(t);
+  const weightOf = (k: SubjectKey) => {
+    if (emphasis.more.includes(k)) return 3;
+    if (emphasis.less.includes(k)) return 0.5;
+    // Başka bir ders öne çıkarıldıysa matematik de diğerleri gibi 1 pay alır
+    if (k === "mat" && !emphasis.more.length) return p.odak ? 3 : 2;
+    return 1;
+  };
   const free = active.filter((k) => explicit[k] === undefined);
 
   if (totalMatch) {
     // Toplam verildi: açık sayılardan kalanı 2:1:1 (odak varsa 3:1:1) oranında dağıt
     let rest = Math.max(0, Math.min(Number(totalMatch[1]), 60) - explicitSum);
-    const weights = free.map((k) => (k === "mat" ? (p.odak ? 3 : 2) : 1));
+    const weights = free.map(weightOf);
     const weightSum = weights.reduce((a, b) => a + b, 0);
     const shares = free.map((k, i) => ({ k, n: weightSum ? Math.floor((rest * weights[i]) / weightSum) : 0 }));
     rest -= shares.reduce((a, s) => a + s.n, 0);
@@ -172,6 +210,10 @@ export function keywordPlan(text: string): { params: PlanParams; aciklama: strin
   } else {
     // Toplam yok: anılmayan dersler varsayılanda kalır, "sadece" varsa sıfırlanır
     for (const k of ["mat", "turkce", "fen"] as const) if (!active.includes(k)) p[k] = 0;
+    // Vurgu: öne çıkan ders 10, diğerleri en fazla 5; azaltılan ders 2
+    if (emphasis.more.length)
+      for (const k of free) p[k] = emphasis.more.includes(k) ? 10 : Math.min(p[k], 5);
+    for (const k of free) if (emphasis.less.includes(k) && p[k] > 0) p[k] = 2;
   }
   for (const [k, n] of Object.entries(explicit)) p[k as "mat" | "turkce" | "fen"] = n;
 
