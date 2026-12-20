@@ -4,6 +4,8 @@ import { buildLesson } from '@shared/yanki/seed'
 import { answer, continueAfterHint, startSession } from './state/session'
 import { loadState, resetState, saveState, type SavedState } from './state/storage'
 import { nextOfflinePacket, todayKey } from './state/calendar'
+import { LIBRARY_VERSION, relayPacket } from './state/relay'
+import { RelayButton } from './components/RelayButton'
 import { DEMO_PROFILES } from './state/profiles'
 import { stopSpeaking } from './audio/speak'
 import { Header } from './components/Header'
@@ -15,9 +17,6 @@ import { DoneScreen } from './screens/DoneScreen'
 import { SettingsScreen } from './screens/SettingsScreen'
 
 type View = 'kanal' | 'dinle' | 'plan' | 'ders' | 'bitti'
-
-/** Telefondaki içerik kütüphanesinin sürümü (paketteki "kutuphane" değeri). */
-const LIBRARY_VERSION = 1
 
 type Boot = { saved: SavedState; view: View; notice: string }
 
@@ -236,6 +235,10 @@ export default function App() {
     )
   }
 
+  // Dinleme ekranına geçişte aktarım bileşeni kaldırılır ve yayın durur.
+  const relay = !settingsOpen && (view === 'plan' || view === 'ders' || view === 'bitti')
+    ? relayPacket(saved) : null
+
   return (
     <main className="app">
       <Header
@@ -257,6 +260,9 @@ export default function App() {
         />
       ) : (
         renderView()
+      )}
+      {relay && saved.channel !== null && (
+        <RelayButton key={view + relay} raw={relay} channel={saved.channel} />
       )}
     </main>
   )

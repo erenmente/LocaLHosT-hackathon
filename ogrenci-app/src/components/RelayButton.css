@@ -1,0 +1,26 @@
+.relay strong {
+  color: var(--brand-deep);
+  white-space: nowrap;
+}
+
+.relay .secondary:disabled {
+  opacity: 1;
+  background: var(--brand-soft);
+  box-shadow: none;
+}
+
+.relay-status {
+  padding: 10px 12px;
+  border-radius: 12px;
+  color: var(--brand-deep);
+  background: var(--brand-soft);
+}
+
+.relay-status:empty {
+  display: none;
+}
+
+.relay-status[data-status='error'] {
+  color: var(--error);
+  background: var(--error-soft);
+}
