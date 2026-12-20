@@ -5,9 +5,11 @@
  * - İlerleme (Progress) yalnızca asıl sorunun İLK cevabıyla güncellenir. Ara soru (step) sayılmaz.
  * - Asıl soruda ikinci yanlışta doğru cevap mesajda gösterilir ve otomatik olarak sonraki soruya geçilir.
  * - results yalnızca asıl soruların ilk denemelerini tutar (gün sonu özeti bundan çıkar).
+ * - Uyarlanabilir zorluk: seviye kaydı (levels) verilirse asıl sorunun ilk cevabı o kazanımın seviyesini günceller.
+ *   Seviye değişirse yalnızca sonraki soruların zorluğu değişir, çözülmüş sorular aynı kalır.
  */
-import { buildDailyPlan, checkAnswer, diagnose, updateProgress } from "@shared/yanki/seed";
-import type { Progress, Question, Subject } from "@shared/yanki/seed";
+import { buildPersonalPlan, checkAnswer, diagnose, difficultyOf, personalizePlan, recordAnswer, updateProgress } from "@shared/yanki/seed";
+import type { Progress, Question, StudentLevels, Subject } from "@shared/yanki/seed";
 import type { Packet } from "@shared/yanki/protocol";
 
 export type Attempt = {
@@ -34,6 +36,8 @@ export type SessionState = {
   results: Attempt[];
   /** T paketiyle gelen ders: sorulardan önce okunacak konu notları. Günlük planda yok. */
   lesson?: { title: string; notes: string[] } | null;
+  /** Seviyeden bağımsız standart sorular (questions ile aynı sırada). Seviye değişince kalan sorular bunlardan kurulur. Eski kayıtlarda yok. */
+  slots?: Question[];
 };
 
 const PRAISE = ["Harika!", "Çok güzel!", "Aferin sana!", "Süpersin!", "Doğru bildin!"];
@@ -43,9 +47,11 @@ export function startSession(
   packetRaw: string,
   progress: Progress,
   lesson: SessionState["lesson"] = null,
+  levels?: StudentLevels | null,
 ): SessionState {
-  const questions = buildDailyPlan(packet, progress);
+  const { questions, slots } = buildPersonalPlan(packet, progress, levels);
   return {
+    ...(levels ? { slots } : {}),
     lesson,
     packetRaw,
     day: packet.params[2] ?? 0,
@@ -83,12 +89,30 @@ function finishMessage(next: SessionState, text: string): string {
   return next.phase === "bitti" ? `${text} Bugünkü planı bitirdin.` : text;
 }
 
+/** Aynı cevabın anahtarı: aynı paket, aynı sıra, aynı soru. Seviye kaydı bu anahtarı bir kez işler. */
+export function attemptKey(s: SessionState, q: Question): string {
+  return `${s.packetRaw}#${s.index}#${q.id}`;
+}
+
 export function answer(
   s: SessionState,
   given: string,
   progress: Progress,
-): { session: SessionState; progress: Progress; correct: boolean; message: string } {
-  if (s.phase === "bitti") return { session: s, progress, correct: false, message: "" };
+  levels?: StudentLevels,
+  now: number = Date.now(),
+): { session: SessionState; progress: Progress; correct: boolean; message: string; levels?: StudentLevels } {
+  const out = answerInner(s, given, progress, levels, now);
+  return levels ? out : { session: out.session, progress: out.progress, correct: out.correct, message: out.message };
+}
+
+function answerInner(
+  s: SessionState,
+  given: string,
+  progress: Progress,
+  levels: StudentLevels | undefined,
+  now: number,
+): { session: SessionState; progress: Progress; correct: boolean; message: string; levels?: StudentLevels } {
+  if (s.phase === "bitti") return { session: s, progress, correct: false, message: "", levels };
 
   // Ara soru: doğru da olsa yanlış da olsa asıl soruya dönülür, ilerlemeye sayılmaz
   if (s.phase === "ara-soru" && s.stepQuestion) {
@@ -97,37 +121,48 @@ export function answer(
     const message = ok
       ? "Harika! Şimdi asıl soruyu bir daha dene."
       : `Bu sorunun cevabı ${s.stepQuestion.answer} olacaktı. Şimdi asıl soruyu bir daha dene.`;
-    return { session, progress, correct: ok, message };
+    return { session, progress, correct: ok, message, levels };
   }
 
   // 'soru' ya da 'ipucu' fazı: asıl soru cevaplanıyor
   const q = s.questions[s.index];
-  if (!q) return { session: { ...s, phase: "bitti" }, progress, correct: false, message: "" };
+  if (!q) return { session: { ...s, phase: "bitti" }, progress, correct: false, message: "", levels };
 
   const ok = checkAnswer(q, given);
   const diagnosis = ok ? null : diagnose(q, given);
   let nextProgress = progress;
+  let nextLevels = levels;
+  let questions = s.questions;
   let results = s.results;
   if (s.firstTry) {
-    nextProgress = updateProgress(progress, q, ok);
+    const key = attemptKey(s, q);
+    // Bu cevap daha önce işlendiyse (ör. aynı kayıt iki kez geldi) ilerleme ve seviye bir daha değişmez
+    const duplicate = !!levels && levels.processed.includes(key);
+    if (!duplicate) nextProgress = updateProgress(progress, q, ok);
+    if (levels && !duplicate && !q.step) {
+      nextLevels = recordAnswer(levels, q.skill, ok, key, now);
+      // Seviye değiştiyse kalan soruları yeni seviyeyle kur; bu soru ve öncekiler aynı kalır
+      if (s.slots && s.slots.length === s.questions.length && difficultyOf(levels, q.skill) !== difficultyOf(nextLevels, q.skill))
+        questions = personalizePlan(s.slots, nextLevels, s.questions, s.index + 1);
+    }
     const attempt: Attempt = { questionId: q.id, skill: q.skill, subject: q.subject, given, correct: ok };
     if (diagnosis) attempt.errorType = diagnosis.errorType;
     if (q.review) attempt.review = true;
     results = [...results, attempt];
   }
-  const base: SessionState = { ...s, results };
+  const base: SessionState = { ...s, questions, results };
 
   if (ok) {
     const next = advance(base);
     const text = s.firstTry ? PRAISE[s.index % PRAISE.length] : "Doğru! Bu sefer buldun.";
-    return { session: next, progress: nextProgress, correct: true, message: finishMessage(next, text) };
+    return { session: next, progress: nextProgress, correct: true, message: finishMessage(next, text), levels: nextLevels };
   }
 
   // İkinci yanlış: doğru cevabı göster, sonraki soruya geç
   if (!s.firstTry) {
     const next = advance(base);
     const text = `Doğru cevap: ${q.answer}. Sorun değil, sıradaki soruya geçelim.`;
-    return { session: next, progress: nextProgress, correct: false, message: finishMessage(next, text) };
+    return { session: next, progress: nextProgress, correct: false, message: finishMessage(next, text), levels: nextLevels };
   }
 
   // İlk yanlış: nedeni biliniyorsa ipucu, bilinmiyorsa tekrar dene
@@ -139,10 +174,10 @@ export function answer(
       stepQuestion: diagnosis.stepQuestion ?? null,
       firstTry: false,
     };
-    return { session, progress: nextProgress, correct: false, message: "Bir daha bakalım. İpucunu oku." };
+    return { session, progress: nextProgress, correct: false, message: "Bir daha bakalım. İpucunu oku.", levels: nextLevels };
   }
   const session: SessionState = { ...base, phase: "soru", hint: null, stepQuestion: null, firstTry: false };
-  return { session, progress: nextProgress, correct: false, message: "Olmadı. Bir daha dene!" };
+  return { session, progress: nextProgress, correct: false, message: "Olmadı. Bir daha dene!", levels: nextLevels };
 }
 
 /** İpucundan sonra: ara soru varsa ona, yoksa aynı soruya dönülür. */
