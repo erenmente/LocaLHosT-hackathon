@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { findTopic } from '@shared/yanki/topics'
-import { weeklyDayStatus, type WeeklyProgram } from '@shared/yanki/seed'
+import { weeklyDayStatus, type StudentLevels, type WeeklyProgram } from '@shared/yanki/seed'
 import { weeklyDayDate } from '@shared/yanki/weekly'
 import { summary, type SessionState } from '../state/session'
 import { sessionStarted } from '../state/weekly'
@@ -21,11 +21,12 @@ type Props = {
   onRead: () => void
   onRestart: () => void
   onBack: () => void
+  levels?: StudentLevels
 }
 
 // Haftalık programın bir günü: önce konu anlatımı, sonra yalnızca o kazanımın soruları, sonda sonuç.
 // Soru olmayan günler okuma dersidir: "Okumayı tamamladım" ile biter.
-export function WeeklyDayScreen({ program, dayIndex, session, feedback, notice, onAnswer, onContinue, onRead, onRestart, onBack }: Props) {
+export function WeeklyDayScreen({ program, dayIndex, session, feedback, notice, onAnswer, onContinue, onRead, onRestart, onBack, levels }: Props) {
   const reading = session.questions.length === 0
   // Başlanmış ders kaldığı yerden sorularla açılır; yeni ders anlatımla
   const [stage, setStage] = useState<'anlatim' | 'sorular'>(sessionStarted(session) && !reading ? 'sorular' : 'anlatim')
@@ -79,7 +80,7 @@ export function WeeklyDayScreen({ program, dayIndex, session, feedback, notice, 
     return (
       <>
         {notice && <p className="banner banner-info">{notice}</p>}
-        <QuestionScreen session={session} feedback={feedback} onAnswer={onAnswer} onContinue={onContinue} />
+        <QuestionScreen session={session} feedback={feedback} onAnswer={onAnswer} onContinue={onContinue} levels={levels} />
         <button type="button" className="secondary" onClick={() => setStage('anlatim')}>
           <Icon name="book" /> Konu anlatımına bak
         </button>
