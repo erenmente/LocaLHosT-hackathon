@@ -88,7 +88,7 @@ function isQuestion(q: unknown): boolean {
   );
 }
 
-function cleanSession(v: unknown): SessionState | null {
+export function cleanSession(v: unknown): SessionState | null {
   if (!isObject(v)) return null;
   const ok =
     typeof v.packetRaw === "string" &&

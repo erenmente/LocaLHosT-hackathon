@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { decodePacket } from '@shared/yanki/protocol'
+import { decodeWeekly, isWeeklyText } from '@shared/yanki/weekly'
 import { buildLesson } from '@shared/yanki/seed'
 import { readTopic, type Topic } from '@shared/yanki/topics'
 import { TopicScreen } from './screens/TopicScreen'
@@ -15,13 +16,39 @@ import { PlanScreen } from './screens/PlanScreen'
 import { QuestionScreen, type Feedback } from './screens/QuestionScreen'
 import { DoneScreen } from './screens/DoneScreen'
 import { SettingsScreen } from './screens/SettingsScreen'
+import { ProgramScreen } from './screens/ProgramScreen'
+import { WeeklyDayScreen } from './screens/WeeklyDayScreen'
+import {
+  activeProgram,
+  answerDay,
+  continueDay,
+  dayKey,
+  leaveDay,
+  listPrograms,
+  loadWeekly,
+  markDayRead,
+  openDay,
+  profileKey,
+  profileWeekly,
+  receiveProgram,
+  resetProfileWeekly,
+  restartDay,
+  saveWeekly,
+  selectProgram,
+  shareText,
+  unfinishedDay,
+  type WeeklySaved,
+} from './state/weekly'
 
-type View = 'kanal' | 'dinle' | 'plan' | 'ders' | 'bitti' | 'konu'
+type View = 'kanal' | 'dinle' | 'plan' | 'ders' | 'bitti' | 'konu' | 'program' | 'hafta-ders'
+
+/** Açık olan haftalık ders */
+type WeekDay = { programId: string; dayIndex: number }
 
 /** Telefondaki içerik kütüphanesinin sürümü (paketteki "kutuphane" değeri). */
 const LIBRARY_VERSION = 1
 
-type Boot = { saved: SavedState; view: View; notice: string }
+type Boot = { saved: SavedState; view: View; notice: string; weekly: WeeklySaved; weekDay: WeekDay | null }
 
 /** Yarım kalan günlük planı geri getirir (ders oturumunun yerine). */
 function resumeState(s: SavedState): SavedState {
@@ -42,7 +69,12 @@ function planToPause(s: SavedState): SavedState['pausedSession'] {
 
 // Açılış: yarım plan varsa sürdür (A6); yoksa ve yayın gelmediyse çevrimdışı takvimle günü aç (A7).
 function boot(): Boot {
-  const saved = loadState()
+  const weekly = loadWeekly()
+  return { weekly, weekDay: null, ...bootDaily(loadState(), weekly) }
+}
+
+// Günlük plan önceliklidir (eski davranış). Ardından yarım haftalık ders, sonra haftalık program ekranı.
+function bootDaily(saved: SavedState, weekly: WeeklySaved): Omit<Boot, 'weekly' | 'weekDay'> & { weekDay?: WeekDay | null } {
   if (saved.channel === null) return { saved, view: 'kanal', notice: '' }
 
   const session = saved.session
@@ -57,6 +89,10 @@ function boot(): Boot {
     saveState(resumed)
     return { saved: resumed, view: viewFor(resumed.session), notice: 'Yarım kalan günlük planına devam ediyorsun.' }
   }
+
+  const key = profileKey(saved.profileId)
+  const unfinished = unfinishedDay(weekly, key)
+  if (unfinished) return { saved, view: 'hafta-ders', notice: 'Kaldığın yerden devam ediyorsun.', weekDay: unfinished }
 
   const today = todayKey()
   if (saved.lastPacketRaw && saved.lastPacketDate) {
@@ -73,7 +109,8 @@ function boot(): Boot {
 
   // Bugünkü plan bitmişse özeti göster, değilse yayını bekle
   const doneToday = session?.phase === 'bitti' && saved.lastPacketDate === today
-  return { saved, view: doneToday ? 'bitti' : 'dinle', notice: '' }
+  if (doneToday) return { saved, view: 'bitti', notice: '' }
+  return { saved, view: activeProgram(profileWeekly(weekly, key)) ? 'program' : 'dinle', notice: '' }
 }
 
 export default function App() {
@@ -85,6 +122,13 @@ export default function App() {
   const [settingsOpen, setSettingsOpen] = useState(false)
   // D paketiyle açılan konu anlatımı: kaydedilmez, oturum ve ilerleme değişmez
   const [topic, setTopic] = useState<Topic | null>(null)
+  const [weekly, setWeekly] = useState<WeeklySaved>(initial.weekly)
+  const [weekDay, setWeekDay] = useState<WeekDay | null>(initial.weekDay)
+  // Yeni program alındığında Programım ekranının üstündeki kutlama
+  const [programNotice, setProgramNotice] = useState<{ title: string; text: string } | null>(null)
+  const weeklyRef = useRef(weekly)
+  // "Tekrar çalış" ders ekranını baştan (anlatımla) açsın diye anahtar
+  const [dayRun, setDayRun] = useState(0)
 
   // Aynı anda gelen iki olay (öğretmen paketi 3 kez çalar) eski state görmesin diye en güncel kayıt ref'te
   const savedRef = useRef(saved)
@@ -95,9 +139,40 @@ export default function App() {
     saveState(next)
   }
 
+  function updateWeekly(next: WeeklySaved) {
+    weeklyRef.current = next
+    setWeekly(next)
+    saveWeekly(next)
+  }
+
+  const currentKey = () => profileKey(savedRef.current.profileId)
+
+  /** W paketi: haftalık program. Günlük plan, oturum ve eski kayıt değişmez. */
+  function handleWeekly(text: string, source: PacketSource): PacketOutcome {
+    const current = savedRef.current
+    const r = receiveProgram(weeklyRef.current, currentKey(), text, current.channel ?? -1)
+    if (r.status === 'red') {
+      if (r.reason === 'kanal') {
+        const channel = decodeBroadcastChannel(text)
+        return { kind: 'yoksay', message: `Kanal ${channel} programı duyuldu. Senin kanalın ${current.channel}, beklemeye devam.` }
+      }
+      const typo = source === 'elle' && (r.reason === 'saglama' || r.reason === 'bicim')
+      return { kind: 'hata', message: typo ? 'Paket eksik ya da hatalı yazılmış. Kontrol edip tekrar yaz.' : r.message }
+    }
+    if (r.status === 'cakisma') return { kind: 'hata', message: r.message }
+    updateWeekly(r.saved)
+    setProgramNotice(r.status === 'yeni' ? { title: 'Yeni programın hazır!', text: r.message } : null)
+    setNotice(r.status === 'tekrar' ? r.message : '')
+    setFeedback(null)
+    setWeekDay(null)
+    setView('program')
+    return { kind: 'kabul' }
+  }
+
   function handlePacket(raw: string, source: PacketSource): PacketOutcome {
     const text = raw.trim()
     const current = savedRef.current
+    if (isWeeklyText(text)) return handleWeekly(text, source)
     const decoded = decodePacket(text)
     if (!decoded.ok) {
       // Elle girişte "tekrar dinleniyor" yanıltıcı olur
@@ -205,11 +280,15 @@ export default function App() {
     })
     setFeedback(null)
     setNotice('')
-    setView('dinle')
+    setWeekDay(null)
+    // Programlar cihazda kalır; ilerleme seçilen profilin kendi kaydıdır
+    setView(activeProgram(profileWeekly(weeklyRef.current, profileKey(profile.id))) ? 'program' : 'dinle')
   }
 
   function handleReset() {
     const channel = savedRef.current.channel
+    updateWeekly(resetProfileWeekly(weeklyRef.current, currentKey()))
+    setWeekDay(null)
     resetState()
     update({ ...loadState(), channel })
     setFeedback(null)
@@ -246,12 +325,113 @@ export default function App() {
     setView(viewFor(next.session))
   }
 
+  // ---- Haftalık ders ----
+
+  function openProgram() {
+    stopSpeaking()
+    updateWeekly(leaveDay(weeklyRef.current, currentKey()))
+    setWeekDay(null)
+    setFeedback(null)
+    setNotice('')
+    setSettingsOpen(false)
+    setView('program')
+  }
+
+  function handleOpenDay(dayIndex: number) {
+    const pw = profileWeekly(weeklyRef.current, currentKey())
+    const program = activeProgram(pw)
+    if (!program) return
+    const opened = openDay(weeklyRef.current, currentKey(), program.id, dayIndex, savedRef.current.levels)
+    if (!opened) return
+    updateWeekly(opened.saved)
+    setProgramNotice(null)
+    setFeedback(null)
+    setNotice('')
+    setWeekDay({ programId: program.id, dayIndex })
+    setView('hafta-ders')
+  }
+
+  function handleWeeklyAnswer(given: string) {
+    if (!weekDay) return
+    stopSpeaking()
+    const current = savedRef.current
+    const r = answerDay(weeklyRef.current, currentKey(), weekDay.programId, weekDay.dayIndex, given, current.progress, current.levels)
+    if (!r) return
+    updateWeekly(r.saved)
+    update({ ...current, progress: r.progress, levels: r.levels })
+    setFeedback({ correct: r.correct, message: r.message.replace('Bugünkü planı bitirdin.', 'Dersi bitirdin.') })
+    setNotice('')
+  }
+
+  function handleWeeklyContinue() {
+    if (!weekDay) return
+    stopSpeaking()
+    updateWeekly(continueDay(weeklyRef.current, currentKey(), weekDay.programId, weekDay.dayIndex))
+    setFeedback(null)
+  }
+
+  function handleWeeklyRead() {
+    if (!weekDay) return
+    stopSpeaking()
+    updateWeekly(markDayRead(weeklyRef.current, currentKey(), weekDay.programId, weekDay.dayIndex))
+  }
+
+  function handleWeeklyRestart() {
+    if (!weekDay) return
+    updateWeekly(restartDay(weeklyRef.current, currentKey(), weekDay.programId, weekDay.dayIndex))
+    setFeedback(null)
+    setNotice('')
+    // Ekran yeniden anlatımla açılsın
+    setDayRun((n) => n + 1)
+  }
+
   function renderView() {
     const session = saved.session
     // Dönülebilecek yarım plan: süren oturum ya da ders yüzünden bekleyen günlük plan
     const paused = saved.pausedSession !== null && saved.pausedSession.phase !== 'bitti'
     const resumable = (session !== null && session.phase !== 'bitti') || paused
     if (view === 'kanal' || saved.channel === null) return <ChannelScreen onSave={handleChannel} />
+    const key = profileKey(saved.profileId)
+    const pw = profileWeekly(weekly, key)
+    if (view === 'hafta-ders' && weekDay) {
+      const program = pw.store.programs[weekDay.programId]
+      const daySession = pw.sessions[dayKey(weekDay.programId, weekDay.dayIndex)]
+      if (program && daySession) {
+        return (
+          <WeeklyDayScreen
+            key={`${weekDay.programId}-${weekDay.dayIndex}-${dayRun}`}
+            program={program}
+            dayIndex={weekDay.dayIndex}
+            session={daySession}
+            feedback={feedback}
+            notice={notice}
+            onAnswer={handleWeeklyAnswer}
+            onContinue={handleWeeklyContinue}
+            onRead={handleWeeklyRead}
+            onRestart={handleWeeklyRestart}
+            onBack={openProgram}
+          />
+        )
+      }
+    }
+    const program = activeProgram(pw)
+    if ((view === 'program' || view === 'hafta-ders') && program) {
+      return (
+        <ProgramScreen
+          program={program}
+          shareRaw={shareText(weekly, program.id)}
+          programs={listPrograms(pw)}
+          today={todayKey()}
+          notice={programNotice}
+          onOpenDay={handleOpenDay}
+          onSelectProgram={(id) => {
+            updateWeekly(selectProgram(weeklyRef.current, key, id))
+            setProgramNotice(null)
+          }}
+          onListen={goListen}
+        />
+      )
+    }
     if (view === 'konu' && topic) {
       return <TopicScreen topic={topic} onBackToPlan={resumable ? backToPlan : undefined} onListen={goListen} />
     }
@@ -300,6 +480,11 @@ export default function App() {
     <main className="app">
       <Header
         channel={saved.channel}
+        onProgram={
+          !settingsOpen && view !== 'program' && view !== 'kanal' && activeProgram(profileWeekly(weekly, profileKey(saved.profileId)))
+            ? openProgram
+            : undefined
+        }
         onSettings={settingsOpen ? undefined : () => {
           stopSpeaking()
           setSettingsOpen(true)
@@ -320,4 +505,10 @@ export default function App() {
       )}
     </main>
   )
+}
+
+/** Başka kanaldan gelen W paketinin kanal numarası (mesaj için) */
+function decodeBroadcastChannel(text: string): number | string {
+  const r = decodeWeekly(text)
+  return r.ok ? r.packet.channel : '?'
 }
