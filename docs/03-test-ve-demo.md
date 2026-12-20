@@ -61,7 +61,7 @@ Sunumda yalnızca ölçtüğümüz sayıları söyleriz. Ölçmediğimiz her şe
 | 2 | Öğretmen panelinde düz cümle: "Yarın 4. sınıf, çarpmada zorlanıyorlar, 20 soruluk plan" → yerel model formu dolduruyor | "Bu yapay zekâ bu laptopta çalışıyor, internete çıkmıyor." | 30 sn |
 | 3 | Yayınla → kısa ses → iki telefonda günlük plan açılıyor (matematik, Türkçe, fen) | "Gönderdiğimiz şey ders değil, 12 baytlık bir tarif. Telefon dersi kendisi kuruyor." | 25 sn |
 | 4 | Telefon A'da ek çarpma tekrarı var, B'de yok | "Aynı yayın, her çocuğa kendi ihtiyacına göre ders." | 15 sn |
-| 5 | Telefon B'de 35 + 27 sorusuna 52 yazılıyor → ipucu → ara soru → doğru cevap | "Yanlışın nedenini bulup ona göre yardım ediyor." | 35 sn |
+| 5 | Telefon A'da (demo profili Ayşe) 35 + 27 sorusuna 52 yazılıyor → ipucu → ara soru → doğru cevap. Not: sorular seviyeye göre seçilir; yeni ya da boş profilde ilk soru 37 + 7 olur, bu yüzden adım A profilinde yapılır | "Yanlışın nedenini bulup ona göre yardım ediyor." | 35 sn |
 | 6 | Üçüncü telefondan yayının kaydı çalınıyor → bir telefon yine planı açıyor | "Öğretmen yayını kaydedip radyoya, anons hoparlörüne ya da WhatsApp'a verebilir." | 20 sn |
 | 7 | Ölçüm tablosu: alım oranı, süre, paket boyutu | Sadece ölçülen sayılar | 15 sn |
 

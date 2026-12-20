@@ -5,7 +5,7 @@ import Anthropic from "@anthropic-ai/sdk";
  * Tüm LLM çağrıları bu dosyadan geçer. Sağlayıcı .env'den seçilir:
  *   LLM_PROVIDER=ollama (varsayılan, yerel ve internetsiz) | anthropic
  *   Ollama: OLLAMA_URL (varsayılan http://localhost:11434), OLLAMA_MODEL (varsayılan gemma3:4b),
- *           OLLAMA_TIMEOUT_MS (varsayılan 60000)
+ *           OLLAMA_TIMEOUT_MS (varsayılan 20000)
  *   Anthropic: ANTHROPIC_API_KEY, LLM_MODEL (varsayılan claude-opus-5-5),
  *              LLM_EFFORT (low|medium|high), LLM_MAX_TOKENS
  */
@@ -16,7 +16,7 @@ const MAX_TOKENS = Number(process.env.LLM_MAX_TOKENS || 4000);
 
 const OLLAMA_URL = (process.env.OLLAMA_URL || "http://localhost:11434").replace(/\/+$/, "");
 const OLLAMA_MODEL = process.env.OLLAMA_MODEL || "gemma3:4b";
-const OLLAMA_TIMEOUT_MS = Number(process.env.OLLAMA_TIMEOUT_MS || 60000);
+const OLLAMA_TIMEOUT_MS = Number(process.env.OLLAMA_TIMEOUT_MS || 20000);
 
 /** Ollama için her zaman true (sunucu çalışmıyorsa çağrı 503 döner). */
 export const isAiConfigured = PROVIDER === "ollama" || Boolean(process.env.ANTHROPIC_API_KEY);

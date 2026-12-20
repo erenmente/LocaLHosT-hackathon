@@ -568,7 +568,18 @@ export function PlanStudio() {
                 </div>
               </div>
               {numberField("seq", "Paket no", 0, 255)}
-              {numberField("kutuphane", "Kütüphane sürümü", 1, 9)}
+              {/* Öğrenci uygulaması yalnızca 1. sürüm kütüphaneyi tanır; sahnede yanlışlıkla değişmesin diye kilitli */}
+              <div>
+                <Label htmlFor="f-kutuphane">Kütüphane sürümü</Label>
+                <Input
+                  id="f-kutuphane"
+                  value={form.kutuphane}
+                  readOnly
+                  disabled
+                  title="Telefondaki uygulama yalnızca 1. sürümü tanır"
+                  className={cn(FIELD, "tabular-nums")}
+                />
+              </div>
               <label className="col-span-2 flex cursor-pointer items-center gap-2 self-end pb-3 text-sm sm:col-span-1">
                 <input
                   type="checkbox"
