@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { DEMO_PROFILES } from '../state/profiles'
 import { ChannelForm } from '../components/ChannelForm'
 import { Icon } from '../components/Icon'
+import { getAutoRead, setAutoRead } from '../audio/prefs'
 
 type Props = {
   channel: number | null
@@ -16,6 +17,7 @@ type Props = {
 // A9 ayarlar: kanal değiştir, yeni yayın dinle, demo profili seç, ilerlemeyi sıfırla (onaylı).
 export function SettingsScreen({ channel, profileId, onChannel, onProfile, onReset, onListen, onClose }: Props) {
   const [confirmReset, setConfirmReset] = useState(false)
+  const [autoRead, setAutoReadState] = useState(getAutoRead)
   const [done, setDoneText] = useState('')
   // Bildirim üstte görünür; ekran aşağı kaydırılmışsa başa dön
   function setDone(text: string) {
@@ -40,6 +42,26 @@ export function SettingsScreen({ channel, profileId, onChannel, onProfile, onRes
         <p className="muted small">Yarım kalan plan silinmez; dinleme ekranından "Plana dön" ile geri gelirsin.</p>
         <button type="button" onClick={onListen}>
           <Icon name="radio" /> Yeni yayın dinle
+        </button>
+      </section>
+
+      <section className="card stack">
+        <h2>Sesli okuma</h2>
+        <p className="muted small">Açıksa her soru ve ipucu ekrana gelince kendiliğinden okunur. Kapalıyken "Soruyu dinle" düğmesine bas.</p>
+        <button
+          type="button"
+          className={`toggle ${autoRead ? 'toggle-on' : ''}`}
+          role="switch"
+          aria-checked={autoRead}
+          onClick={() => {
+            setAutoRead(!autoRead)
+            setAutoReadState(!autoRead)
+          }}
+        >
+          <span>Soruları otomatik oku</span>
+          <span className="toggle-track" aria-hidden="true">
+            <span className="toggle-thumb" />
+          </span>
         </button>
       </section>
 

@@ -980,3 +980,83 @@ pre {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+/* --- Sesli okuma --- */
+/* Soru ve ipucu altında tam genişlik "dinle" düğmesi */
+button.speak-wide {
+  min-height: 56px;
+  background: var(--brand-soft);
+  color: var(--brand-deep);
+  box-shadow: var(--press) #a9d9ce;
+}
+
+button.speak-wide:active:not(:disabled) {
+  box-shadow: 0 1px 0 #a9d9ce;
+}
+
+button.speak-wide .icon {
+  font-size: 1.4em;
+}
+
+.hint-card button.speak-wide {
+  background: white;
+  color: var(--hint-ink);
+  border: 2px solid var(--sun);
+  box-shadow: var(--press) #f1d27a;
+}
+
+/* Ayarlar: aç/kapa anahtarı */
+button.toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  text-align: left;
+  background: white;
+  color: var(--text);
+  border: 2px solid var(--border);
+  box-shadow: var(--press) var(--border);
+}
+
+.toggle-track {
+  position: relative;
+  flex-shrink: 0;
+  width: 60px;
+  height: 34px;
+  border-radius: 17px;
+  background: #c3d3cf;
+  transition: background 150ms ease;
+}
+
+.toggle-thumb {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.25);
+  transition: transform 150ms ease;
+}
+
+button.toggle-on {
+  border-color: var(--brand);
+  background: var(--brand-soft);
+  box-shadow: var(--press) var(--brand);
+}
+
+.toggle-on .toggle-track {
+  background: var(--brand);
+}
+
+.toggle-on .toggle-thumb {
+  transform: translateX(26px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toggle-track,
+  .toggle-thumb {
+    transition: none;
+  }
+}

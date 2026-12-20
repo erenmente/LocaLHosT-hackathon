@@ -122,11 +122,16 @@ function QuestionCard({
         <SubjectBadge subject={question.subject} />
         {isStep && <span className="tag tag-step">Ara soru</span>}
         {question.review && <span className="tag tag-review">Tekrar</span>}
-        <span className="spacer" />
-        <SpeakButton text={question.text + (question.choices ? '. ' + question.choices.join(', ') : '')} />
       </div>
 
       <p className={`question-text ${question.text.length > 60 ? 'question-long' : ''}`}>{question.text}</p>
+
+      <SpeakButton
+        wide
+        auto
+        label="Soruyu dinle"
+        text={question.text + (question.choices ? '. Seçenekler: ' + question.choices.join(', ') + '.' : '')}
+      />
 
       {question.choices ? (
         <div className={`choices ${shortChoices ? 'choices-grid' : ''}`}>
@@ -182,11 +187,10 @@ function HintCard({
         <span className="hint-title with-icon">
           <Icon name="hint" /> İpucu
         </span>
-        <span className="spacer" />
-        <SpeakButton text={hint} label="İpucunu sesli oku" />
       </div>
       <p className="hint-question">{question.text}</p>
       <p className="hint-text">{hint}</p>
+      <SpeakButton wide auto label="İpucunu dinle" text={'İpucu. ' + hint} />
       <button type="button" className="big" onClick={onContinue}>
         Anladım
       </button>
