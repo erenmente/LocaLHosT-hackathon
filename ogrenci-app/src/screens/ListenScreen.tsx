@@ -1,6 +1,7 @@
 import { useState, type CSSProperties, type FormEvent } from 'react'
 import { useListener } from '../audio/useListener'
 import { Icon } from '../components/Icon'
+import { PageTitle } from '../components/PageTitle'
 
 export type PacketSource = 'ses' | 'elle'
 
@@ -53,11 +54,9 @@ export function ListenScreen({ channel, notice, onPacket, onBackToPlan }: Props)
         </button>
       )}
 
+      <PageTitle title="Planını dinle" text="Öğretmenin yayın yapınca telefonu hoparlöre yaklaştır." />
+
       <section className="card stack center">
-        <div className="listen-title">
-          <h2>Günlük planını dinle</h2>
-          <p className="muted">Öğretmenin yayın yapınca telefonu hoparlöre yaklaştır.</p>
-        </div>
         <p className="channel-chip">
           <Icon name="radio" /> Kanal {channel}
         </p>
