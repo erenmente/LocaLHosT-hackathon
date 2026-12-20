@@ -1,9 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
 import { findTopic } from '@shared/yanki/topics'
 import { topicSupport, weeklyDayStatus, type WeeklyProgram } from '@shared/yanki/seed'
 import { weeklyDayDate, weeklyDayIndex } from '@shared/yanki/weekly'
 import { dayState, programProgress, suggestDay, type DayState } from '../state/weekly'
-import { startShare, SHARE_REPEAT } from '../audio/share'
+import { ShareCard } from '../components/ShareCard'
 import { SUBJECT_ICONS, SUBJECT_LABELS } from '../components/subjects'
 import { Icon } from '../components/Icon'
 import { formatDay } from '../components/dates'
@@ -124,7 +123,13 @@ export function ProgramScreen({ program, shareRaw, programs, today, notice, onOp
         })}
       </ol>
 
-      <ShareCard raw={shareRaw} channel={program.packet.channel} />
+      <ShareCard
+        raw={shareRaw}
+        channel={program.packet.channel}
+        title="Programı sesle paylaş"
+        what="Yalnızca program gider; cevapların ve ilerlemen gitmez. Arkadaşın programı kendi geçmişiyle açar."
+        doneMessage="Yayın bitti. Arkadaşının telefonu programı aldıysa hazır."
+      />
 
       {programs.length > 1 && (
         <section className="card stack">
@@ -147,62 +152,5 @@ export function ProgramScreen({ program, shareRaw, programs, today, notice, onOp
         <Icon name="radio" /> Yeni yayın dinle
       </button>
     </>
-  )
-}
-
-/** Programı sesle paylaş: yalnızca butona basınca, 3 tekrar, durdurulabilir. */
-function ShareCard({ raw, channel }: { raw: string | null; channel: number }) {
-  const [playing, setPlaying] = useState(false)
-  const [message, setMessage] = useState('')
-  const stopRef = useRef<(() => void) | null>(null)
-
-  // Ekrandan çıkınca yayın durur
-  useEffect(() => () => stopRef.current?.(), [])
-
-  function start() {
-    if (!raw || stopRef.current) return
-    setMessage('')
-    setPlaying(true)
-    const share = startShare(raw, SHARE_REPEAT)
-    stopRef.current = share.stop
-    share.done
-      .then(() => setMessage(stopRef.current ? 'Yayın bitti. Arkadaşının telefonu programı aldıysa hazır.' : 'Yayın durduruldu.'))
-      .catch(() => setMessage('Ses çalınamadı. Telefonun sesini açıp tekrar dene.'))
-      .finally(() => {
-        stopRef.current = null
-        setPlaying(false)
-      })
-  }
-
-  function stop() {
-    const s = stopRef.current
-    stopRef.current = null
-    s?.()
-  }
-
-  if (!raw) return null
-  return (
-    <section className="card stack">
-      <h2 className="with-icon">
-        <Icon name="speaker" /> Programı sesle paylaş
-      </h2>
-      <p className="muted small">
-        Arkadaşının telefonu Kanal {channel}'de dinlerken bas. Yalnızca program gider; cevapların ve ilerlemen gitmez.
-        Arkadaşın programı kendi geçmişiyle açar.
-      </p>
-      {playing ? (
-        <>
-          <p className="status">Yayın yapılıyor ({SHARE_REPEAT} kez)… Telefonları yakın tut.</p>
-          <button type="button" className="danger" onClick={stop}>
-            Yayını durdur
-          </button>
-        </>
-      ) : (
-        <button type="button" onClick={start}>
-          <Icon name="speaker" /> Programı sesle paylaş
-        </button>
-      )}
-      {message && <p className="muted">{message}</p>}
-    </section>
   )
 }

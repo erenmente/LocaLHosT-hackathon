@@ -8,6 +8,8 @@ import { answer, continueAfterHint, startSession } from './state/session'
 import { loadState, resetState, saveState, type SavedState } from './state/storage'
 import { nextOfflinePacket, todayKey } from './state/calendar'
 import { DEMO_PROFILES } from './state/profiles'
+import { LIBRARY_VERSION, relayPacket, relayTopicPacket } from './state/relay'
+import { ShareCard } from './components/ShareCard'
 import { stopSpeaking } from './audio/speak'
 import { Header } from './components/Header'
 import { ChannelScreen } from './screens/ChannelScreen'
@@ -44,9 +46,6 @@ type View = 'kanal' | 'dinle' | 'plan' | 'ders' | 'bitti' | 'konu' | 'program' |
 
 /** Açık olan haftalık ders */
 type WeekDay = { programId: string; dayIndex: number }
-
-/** Telefondaki içerik kütüphanesinin sürümü (paketteki "kutuphane" değeri). */
-const LIBRARY_VERSION = 1
 
 type Boot = { saved: SavedState; view: View; notice: string; weekly: WeeklySaved; weekDay: WeekDay | null }
 
@@ -122,6 +121,8 @@ export default function App() {
   const [settingsOpen, setSettingsOpen] = useState(false)
   // D paketiyle açılan konu anlatımı: kaydedilmez, oturum ve ilerleme değişmez
   const [topic, setTopic] = useState<Topic | null>(null)
+  // Konunun alındığı orijinal paket metni: aktarımda yalnızca bu yayınlanır
+  const [topicRaw, setTopicRaw] = useState<string | null>(null)
   const [weekly, setWeekly] = useState<WeeklySaved>(initial.weekly)
   const [weekDay, setWeekDay] = useState<WeekDay | null>(initial.weekDay)
   // Yeni program alındığında Programım ekranının üstündeki kutlama
@@ -195,6 +196,7 @@ export default function App() {
       if (!found) return { kind: 'hata', message: 'Bu konu telefondaki kütüphanede yok. Uygulamayı güncelleyin.' }
       update({ ...current, seenPackets: [...current.seenPackets, text] })
       setTopic(found)
+      setTopicRaw(text)
       setFeedback(null)
       setNotice('')
       setView('konu')
@@ -476,6 +478,11 @@ export default function App() {
     )
   }
 
+  // Telefondan telefona aktarım (G, T, D): yalnızca alınan orijinal paket. W paylaşımı Programım ekranında.
+  const relay = settingsOpen ? null
+    : view === 'konu' && topic ? relayTopicPacket(topicRaw, saved.channel)
+    : view === 'plan' || view === 'ders' || view === 'bitti' ? relayPacket(saved) : null
+
   return (
     <main className="app">
       <Header
@@ -502,6 +509,16 @@ export default function App() {
         />
       ) : (
         renderView()
+      )}
+      {relay && saved.channel !== null && (
+        <ShareCard
+          key={relay}
+          raw={relay}
+          channel={saved.channel}
+          title={view === 'konu' ? 'Konuyu sesle aktar' : saved.session?.lesson ? 'Dersi sesle aktar' : 'Planı sesle aktar'}
+          what="Yalnızca öğretmenden gelen yayın gider; cevapların, profilin ve ilerlemen gitmez."
+          doneMessage="Yayın bitti. Arkadaşının telefonunda açılmadıysa tekrar aktarabilirsin."
+        />
       )}
     </main>
   )
