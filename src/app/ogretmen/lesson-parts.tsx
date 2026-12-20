@@ -10,14 +10,15 @@ import { useState } from "react";
 import { cn } from "@/lib/cn";
 import { Panel, QuestionItem } from "./plan-studio";
 
-/** Yayın türü: günlük plan (G), kesir dersi (T) ya da konu anlatımı (D). */
-export type Mode = "plan" | "ders" | "konu";
+/** Yayın türü: günlük plan (G), kesir dersi (T), konu anlatımı (D) ya da haftalık program (W). */
+export type Mode = "plan" | "ders" | "konu" | "hafta";
 
 /** Durum metinlerinde kullanılan adlar. */
 export const MODE_NOUN: Record<Mode, { title: string; acc: string }> = {
   plan: { title: "Plan", acc: "planı" },
   ders: { title: "Ders", acc: "dersi" },
   konu: { title: "Konu", acc: "konuyu" },
+  hafta: { title: "Program", acc: "programı" },
 };
 
 /** Günlük plan ↔ kesir dersi seçimi. */
@@ -26,9 +27,10 @@ export function ModeSwitch({ mode, onChange }: { mode: Mode; onChange: (m: Mode)
     { value: "plan", label: "Günlük plan", hint: "Matematik, Türkçe, fen soruları" },
     { value: "ders", label: "Kesir dersi", hint: "Notlar + alıştırma" },
     { value: "konu", label: "Konu anlatımı", hint: "48 konu, yalnızca okuma" },
+    { value: "hafta", label: "Haftalık Program", hint: "1–7 gün, tek yayın" },
   ];
   return (
-    <div role="tablist" aria-label="Yayın türü" className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+    <div role="tablist" aria-label="Yayın türü" className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
       {options.map((o) => (
         <button
           key={o.value}
