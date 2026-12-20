@@ -18,17 +18,28 @@ export function toSpeech(text: string): string {
     .replace(/_{2,}|…{1,}|\.{3,}/g, ' boşluk ')
 }
 
+// Her okuma isteğine sıra numarası: hızlı art arda basışta yalnızca son istek okunur.
+let lastRequest = 0
+
 export async function speak(text: string): Promise<void> {
   const spoken = toSpeech(text)
+  const request = ++lastRequest
+
   if (Capacitor.isNativePlatform()) {
+    // APK'da yalnızca Android TTS kullanılır. WebView'in speechSynthesis'i dil ayarını yok sayıp
+    // telefonun varsayılan (çoğu zaman İngilizce) sesiyle okuyor; bu yüzden ona asla geçmiyoruz.
     try {
       await TextToSpeech.stop()
-      await TextToSpeech.speak({ text: spoken, lang: LANG, rate: RATE })
-      return
     } catch {
-      // Eklenti yoksa ya da Türkçe ses yüklü değilse tarayıcı sesini dene
+      // yok say
     }
+    if (request !== lastRequest) return
+    // speak() okuma bitince çözülür. Okuma ikinci basışla kesilince hata dönebilir: bu normal,
+    // sessizce geçilir (eskiden burada tarayıcı sesine düşüp İngilizce okuyordu).
+    TextToSpeech.speak({ text: spoken, lang: LANG, rate: RATE }).catch(() => {})
+    return
   }
+
   try {
     const synth = window.speechSynthesis
     if (!synth) return
@@ -36,7 +47,7 @@ export async function speak(text: string): Promise<void> {
     const utterance = new SpeechSynthesisUtterance(spoken)
     utterance.lang = LANG
     utterance.rate = RATE
-    const voice = synth.getVoices().find((v) => v.lang.toLowerCase().startsWith('tr'))
+    const voice = synth.getVoices().find((v) => v.lang.toLowerCase().replace('_', '-').startsWith('tr'))
     if (voice) utterance.voice = voice
     synth.speak(utterance)
   } catch {
@@ -45,7 +56,11 @@ export async function speak(text: string): Promise<void> {
 }
 
 export function stopSpeaking(): void {
-  if (Capacitor.isNativePlatform()) void TextToSpeech.stop().catch(() => {})
+  lastRequest++
+  if (Capacitor.isNativePlatform()) {
+    void TextToSpeech.stop().catch(() => {})
+    return
+  }
   try {
     window.speechSynthesis?.cancel()
   } catch {
