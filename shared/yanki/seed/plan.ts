@@ -4,7 +4,7 @@ import { lessonForPacket } from "../lessons";
 import { seededRandom, type Packet } from "../protocol";
 import { ureticiler as kesirler, type FractionCode } from "./kesirler";
 import { ureticiler as olcme, type MeasurementCode } from "./olcme";
-import { difficultyOf, hasLevels, type Difficulty, type StudentLevels } from "./adaptive";
+import { difficultyOf, type Difficulty, type StudentLevels } from "./adaptive";
 import { generateMath } from "./math";
 import { generateLeveledMath, LEVELED_SKILLS } from "./math-levels";
 import type { MathOp, Progress, Question } from "./types";
@@ -206,7 +206,7 @@ function weakestInPlan(skills: string[], progress: Progress, levels: StudentLeve
 /**
  * Kişisel plan. `slots` seviyeden bağımsız standart sorulardır (oturumda saklanır, seviye değişince
  * kalan sorular bunlardan yeniden kurulur), `questions` öğrencinin göreceği sorulardır.
- * Seviye kaydı yoksa ikisi de standart plandır (yeni öğrenci için demo paketi değişmez).
+ * Seviye kaydı verilmezse (öğretmen önizlemesi) ikisi de standart plandır; boş kayıt yeni öğrencidir ve kolaydan başlar.
  * Seviye kaydı varsa tekrar soruları yalnızca plandaki matematik kazanımlarından, en çok zorlanılandan seçilir.
  * Öğrenci geçmişi ses paketine girmez: aynı paket her telefonda o telefonun geçmişine göre açılır.
  */
@@ -215,7 +215,9 @@ export function buildPersonalPlan(
   progress: Progress = {},
   levels?: StudentLevels | null,
 ): { questions: Question[]; slots: Question[] } {
-  if (!hasLevels(levels)) {
+  // Seviye kaydı hiç verilmediyse (öğretmen önizlemesi) standart plan. Telefon her zaman bir kayıt verir;
+  // boş kayıt = yeni öğrenci, dört işlem soruları kolaydan başlar (DEFAULT_DIFFICULTY).
+  if (!levels) {
     const questions = standardPlan(packet, progress);
     return { questions, slots: questions };
   }

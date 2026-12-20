@@ -1,7 +1,7 @@
 /**
  * Uyarlanabilir zorluk: her kazanım için öğrenciye özel seviye (1 kolay, 2 orta, 3 zor).
  * Tamamen cihazda tutulur, ses paketine girmez. Saf fonksiyonlar: girdiyi değiştirmez, yeni nesne döner.
- * Kurallar: yeni öğrenci 2'den başlar; art arda 3 doğru seviyeyi bir artırır, art arda 2 yanlış bir düşürür;
+ * Kurallar: yeni öğrenci kolaydan (1) başlar; art arda 3 doğru seviyeyi bir artırır, art arda 2 yanlış bir düşürür;
  * seviye değişince iki seri de sıfırlanır; seviye 1–3 dışına çıkmaz.
  */
 
@@ -24,7 +24,7 @@ export type StudentLevels = {
   processed: string[];
 };
 
-export const DEFAULT_DIFFICULTY: Difficulty = 2;
+export const DEFAULT_DIFFICULTY: Difficulty = 1;
 export const LEVEL_UP_STREAK = 3;
 export const LEVEL_DOWN_STREAK = 2;
 const MAX_PROCESSED = 500;
@@ -37,7 +37,7 @@ export function newSkillLevel(): SkillLevel {
   return { difficulty: DEFAULT_DIFFICULTY, correctStreak: 0, wrongStreak: 0, totalCorrect: 0, totalWrong: 0, lastAttemptAt: 0 };
 }
 
-/** Kazanımın kaydı; hiç cevap yoksa orta seviyeden başlayan yeni kayıt. */
+/** Kazanımın kaydı; hiç cevap yoksa kolay seviyeden başlayan yeni kayıt. */
 export function skillLevel(levels: StudentLevels | null | undefined, skill: string): SkillLevel {
   return levels?.skills[skill] ?? newSkillLevel();
 }
@@ -88,7 +88,7 @@ export function recordAnswer(
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const count = (v: unknown) => (Number.isInteger(v) && (v as number) >= 0 ? (v as number) : 0);
 
-/** Cihazdan okunan veriyi doğrular. Bozuk ya da eski kayıtlar boş/orta seviyeye döner, uygulama çökmez. */
+/** Cihazdan okunan veriyi doğrular. Bozuk ya da eski kayıtlar boş/kolay seviyeye döner, uygulama çökmez. */
 export function normalizeLevels(v: unknown): StudentLevels {
   if (!isObject(v)) return emptyLevels();
   const skills: Record<string, SkillLevel> = {};
