@@ -1,6 +1,8 @@
 import { useRef, useState } from 'react'
 import { decodePacket } from '@shared/yanki/protocol'
 import { buildLesson } from '@shared/yanki/seed'
+import { readTopic, type Topic } from '@shared/yanki/topics'
+import { TopicScreen } from './screens/TopicScreen'
 import { answer, continueAfterHint, startSession } from './state/session'
 import { loadState, resetState, saveState, type SavedState } from './state/storage'
 import { nextOfflinePacket, todayKey } from './state/calendar'
@@ -14,7 +16,7 @@ import { QuestionScreen, type Feedback } from './screens/QuestionScreen'
 import { DoneScreen } from './screens/DoneScreen'
 import { SettingsScreen } from './screens/SettingsScreen'
 
-type View = 'kanal' | 'dinle' | 'plan' | 'ders' | 'bitti'
+type View = 'kanal' | 'dinle' | 'plan' | 'ders' | 'bitti' | 'konu'
 
 /** Telefondaki içerik kütüphanesinin sürümü (paketteki "kutuphane" değeri). */
 const LIBRARY_VERSION = 1
@@ -57,6 +59,8 @@ export default function App() {
   const [notice, setNotice] = useState(initial.notice)
   const [feedback, setFeedback] = useState<Feedback>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  // D paketiyle açılan konu anlatımı: kaydedilmez, oturum ve ilerleme değişmez
+  const [topic, setTopic] = useState<Topic | null>(null)
 
   // Aynı anda gelen iki olay (öğretmen paketi 3 kez çalar) eski state görmesin diye en güncel kayıt ref'te
   const savedRef = useRef(saved)
@@ -86,6 +90,17 @@ export default function App() {
     }
     // Ses için de mesaj: kayıttan tekrar çalınca telefon sessizce yok saymasın, çocuk/öğretmen nedenini görsün
     if (current.seenPackets.includes(text)) return { kind: 'yoksay', message: 'Bu planı zaten aldın.' }
+    // D paketi: yalnızca konu anlatımı. Günlük plan, oturum ve ilerleme olduğu gibi kalır.
+    if (packet.template === 'D') {
+      const found = readTopic(text, current.channel ?? -1)
+      if (!found) return { kind: 'hata', message: 'Bu konu telefondaki kütüphanede yok. Uygulamayı güncelleyin.' }
+      update({ ...current, seenPackets: [...current.seenPackets, text] })
+      setTopic(found)
+      setFeedback(null)
+      setNotice('')
+      setView('konu')
+      return { kind: 'kabul' }
+    }
     if (packet.template !== 'G' && packet.template !== 'T') {
       return { kind: 'hata', message: 'Bu etkinlik türü bu uygulamada henüz yok. Günlük plan bekleniyor.' }
     }
@@ -195,6 +210,10 @@ export default function App() {
   function renderView() {
     const session = saved.session
     if (view === 'kanal' || saved.channel === null) return <ChannelScreen onSave={handleChannel} />
+    if (view === 'konu' && topic) {
+      const resumable = session !== null && session.phase !== 'bitti'
+      return <TopicScreen topic={topic} onBackToPlan={resumable ? backToPlan : undefined} onListen={goListen} />
+    }
     if (view === 'plan' && session) {
       return (
         <PlanScreen
