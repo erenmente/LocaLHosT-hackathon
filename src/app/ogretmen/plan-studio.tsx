@@ -306,11 +306,12 @@ export function PlanStudio() {
     const valid = inRange(form[key], 0, 20);
     const step = (d: number) => setField(key, String(Math.min(20, Math.max(0, (Number.isFinite(n) ? n : 0) + d))));
     return (
-      <div className={cn("rounded-2xl border-2 p-3", valid ? tone.box : "border-red-500 bg-red-50")}>
+      <div className={cn("@container rounded-2xl border-2 p-3", valid ? tone.box : "border-red-500 bg-red-50")}>
         <label htmlFor={`f-${key}`} className={cn("mb-2 block text-sm font-semibold", tone.text)}>
           {label}
         </label>
-        <div className="flex items-center gap-2">
+        {/* Dar kutuda (orta boy ekranlar) sayı üstte, düğmeler altta; genişte − sayı + yan yana */}
+        <div className="grid grid-cols-2 gap-2 @[11rem]:flex @[11rem]:items-center">
           <StepButton onClick={() => step(-1)} disabled={valid && n <= 0} label={`${label} sorusunu azalt`}>
             −
           </StepButton>
@@ -323,7 +324,7 @@ export function PlanStudio() {
             value={form[key]}
             onChange={(e) => setField(key, e.target.value)}
             aria-invalid={!valid}
-            className="h-12 w-full min-w-0 [appearance:textfield] rounded-xl bg-transparent text-center text-3xl font-bold tabular-nums focus:outline-3 focus:outline-sun [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+            className="order-first col-span-2 h-12 w-full min-w-0 @[11rem]:order-none [appearance:textfield] rounded-xl bg-transparent text-center text-3xl font-bold tabular-nums focus:outline-3 focus:outline-sun [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
           />
           <StepButton onClick={() => step(1)} disabled={valid && n >= 20} label={`${label} sorusunu artır`}>
             +
@@ -767,7 +768,7 @@ function StepButton({
       onClick={onClick}
       disabled={disabled}
       aria-label={label}
-      className="press flex size-12 shrink-0 items-center justify-center rounded-xl border-2 border-line bg-white text-2xl font-bold [--press-color:var(--color-line)] focus-visible:outline-3 focus-visible:outline-sun disabled:opacity-40"
+      className="press flex h-12 w-full shrink-0 items-center @[11rem]:w-12 justify-center rounded-xl border-2 border-line bg-white text-2xl font-bold [--press-color:var(--color-line)] focus-visible:outline-3 focus-visible:outline-sun disabled:opacity-40"
     >
       {children}
     </button>
