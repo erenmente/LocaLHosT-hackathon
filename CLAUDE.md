@@ -21,7 +21,7 @@ Doğu Anadolu Hackathon'26, tema: **Eğitim Eşitliğinde Yapay Zeka**. 3 kişil
 | Ne | Dosya |
 |---|---|
 | Uygulama adı, açıklama, tema rengi | `src/lib/site.ts`, `src/app/globals.css` (@theme) |
-| Roller (ogretmen, ogrenci, veli) ve panel adresleri | `src/lib/roles.ts` |
+| Rol (yalnızca ogretmen; öğrenci APK kullanır, veli yok) ve panel adresi | `src/lib/roles.ts` |
 | Giriş yapan kullanıcı, rol kilidi | `src/lib/auth.ts` → `getCurrentUser()`, `requireRole("ogretmen")` |
 | Oturum yenileme + rol yönlendirme | `src/proxy.ts` |
 | Supabase istemcisi | sunucu: `src/lib/supabase/server.ts`, tarayıcı: `src/lib/supabase/client.ts` |

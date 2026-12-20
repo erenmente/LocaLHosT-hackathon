@@ -1,6 +1,6 @@
 # LocaLHosT-hackathon
 
-Doğu Anadolu Hackathon'26 için başlangıç iskeleti: Next.js 16 + Tailwind + PWA, Supabase giriş, öğretmen/öğrenci/veli panelleri, Claude API ve tarayıcı içi ses (TTS/STT).
+Doğu Anadolu Hackathon'26 için başlangıç iskeleti: Next.js 16 + Tailwind + PWA, Supabase giriş, öğretmen paneli (öğrenci tarafı internetsiz APK: `ogrenci-app/`), Claude API ve tarayıcı içi ses (TTS/STT).
 
 ## Hızlı başlangıç (her ekip üyesi)
 ```bash

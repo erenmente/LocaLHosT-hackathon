@@ -28,7 +28,7 @@ begin
   insert into public.profiles (id, role, full_name)
   values (
     new.id,
-    coalesce(new.raw_user_meta_data ->> 'role', 'ogrenci'),
+    coalesce(new.raw_user_meta_data ->> 'role', 'ogretmen'),
     new.raw_user_meta_data ->> 'full_name'
   );
   return new;

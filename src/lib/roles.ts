@@ -1,17 +1,19 @@
-export const ROLES = ["ogretmen", "ogrenci", "veli"] as const;
+/**
+ * Web uygulamasına yalnızca öğretmen girer (laptoptan). Öğrenci, internetsiz APK'yı (ogrenci-app) kullanır;
+ * veli paneli yok.
+ */
+export const ROLES = ["ogretmen"] as const;
 export type Role = (typeof ROLES)[number];
+
+export const DEFAULT_ROLE: Role = "ogretmen";
 
 export const ROLE_LABELS: Record<Role, string> = {
   ogretmen: "Öğretmen",
-  ogrenci: "Öğrenci",
-  veli: "Veli",
 };
 
-/** Her rolün paneli. Yeni rol eklerken buraya ve src/app altına klasör ekleyin. */
+/** Her rolün paneli. */
 export const ROLE_HOME: Record<Role, string> = {
   ogretmen: "/ogretmen",
-  ogrenci: "/ogrenci",
-  veli: "/veli",
 };
 
 export function isRole(value: unknown): value is Role {
