@@ -1,6 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { isRole, ROLE_HOME, roleForPath } from "@/lib/roles";
+import { DEFAULT_ROLE, isRole, ROLE_HOME, roleForPath } from "@/lib/roles";
 import { isSupabaseConfigured, SUPABASE_ANON_KEY, SUPABASE_URL } from "@/lib/supabase/config";
 
 /**
@@ -9,7 +9,15 @@ import { isSupabaseConfigured, SUPABASE_ANON_KEY, SUPABASE_URL } from "@/lib/sup
  * - Yanlış rol -> kendi paneli
  */
 export async function proxy(request: NextRequest) {
-  if (!isSupabaseConfigured) return NextResponse.next();
+  if (!isSupabaseConfigured) {
+    // Demo modu: giriş yok, giriş sayfası doğrudan öğretmen paneline açılır
+    if (request.nextUrl.pathname === "/giris") {
+      const url = request.nextUrl.clone();
+      url.pathname = ROLE_HOME[DEFAULT_ROLE];
+      return NextResponse.redirect(url);
+    }
+    return NextResponse.next();
+  }
 
   let response = NextResponse.next({ request });
 
@@ -46,7 +54,7 @@ export async function proxy(request: NextRequest) {
   if ((panelRole || path === "/panel") && !user) return redirectTo("/giris");
 
   if (user) {
-    const role = isRole(user.user_metadata?.role) ? user.user_metadata.role : "ogrenci";
+    const role = isRole(user.user_metadata?.role) ? user.user_metadata.role : DEFAULT_ROLE;
     if (path === "/giris" || path === "/panel") return redirectTo(ROLE_HOME[role]);
     if (panelRole && panelRole !== role) return redirectTo(ROLE_HOME[role]);
   }

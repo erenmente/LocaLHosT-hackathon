@@ -1,8 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { Alert, Button, Input, Label, Select } from "@/components/ui";
-import { ROLE_LABELS, ROLES } from "@/lib/roles";
+import { Alert, Button, Input, Label } from "@/components/ui";
 import { signIn, signUp, type AuthState } from "./actions";
 
 export function AuthForm() {
@@ -28,22 +27,10 @@ export function AuthForm() {
       </div>
 
       {mode === "kayit" && (
-        <>
-          <div>
-            <Label htmlFor="full_name">Ad soyad</Label>
-            <Input id="full_name" name="full_name" required autoComplete="name" />
-          </div>
-          <div>
-            <Label htmlFor="role">Rol</Label>
-            <Select id="role" name="role" defaultValue="ogrenci">
-              {ROLES.map((r) => (
-                <option key={r} value={r}>
-                  {ROLE_LABELS[r]}
-                </option>
-              ))}
-            </Select>
-          </div>
-        </>
+        <div>
+          <Label htmlFor="full_name">Ad soyad</Label>
+          <Input id="full_name" name="full_name" required autoComplete="name" />
+        </div>
       )}
 
       <div>

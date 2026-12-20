@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
-import { isRole, ROLE_HOME } from "@/lib/roles";
+import { DEFAULT_ROLE, ROLE_HOME } from "@/lib/roles";
 import { createClient } from "@/lib/supabase/server";
 
 export type AuthState = { error?: string; message?: string };
@@ -11,18 +11,17 @@ export async function signIn(_prev: AuthState, formData: FormData): Promise<Auth
   const email = String(formData.get("email") ?? "");
   const password = String(formData.get("password") ?? "");
   const supabase = await createClient();
-  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+  const { error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) return { error: "Giriş başarısız: " + error.message };
-  const role = isRole(data.user.user_metadata?.role) ? data.user.user_metadata.role : "ogrenci";
-  redirect(ROLE_HOME[role]);
+  redirect(ROLE_HOME[DEFAULT_ROLE]);
 }
 
 export async function signUp(_prev: AuthState, formData: FormData): Promise<AuthState> {
   const email = String(formData.get("email") ?? "");
   const password = String(formData.get("password") ?? "");
   const fullName = String(formData.get("full_name") ?? "");
-  const role = formData.get("role");
-  if (!isRole(role)) return { error: "Lütfen bir rol seçin." };
+  // Web'e yalnızca öğretmen kaydolur
+  const role = DEFAULT_ROLE;
 
   const origin = (await headers()).get("origin") ?? "";
   const supabase = await createClient();
