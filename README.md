@@ -36,7 +36,7 @@ Ayrıntılar: [mimari](docs/02-mimari.md), [ölçümler](docs/olcumler.md), [tü
 
 ## Ekip
 
-[Eren](https://github.com/erenmente) (öğretmen paneli, yerel yapay zekâ), [Mali](https://github.com/mehmetalikaraa) (içerik, öğrenme motoru), [Enes](https://github.com/enesaladagg) (öğrenci uygulaması)
+[Eren Mente](https://github.com/erenmente) (öğretmen paneli, yerel yapay zekâ), [Mehmet Ali Kara](https://github.com/mehmetalikaraa) (içerik, öğrenme motoru), [Enes Aladağ](https://github.com/enesaladagg) (öğrenci uygulaması)
 
 ---
 
@@ -53,28 +53,6 @@ cp .env.example .env.local   # değerleri ekipten al
 npm run dev                  # http://localhost:3000
 ```
 `.env.local` boşsa uygulama demo modunda açılır (giriş yok, paneller açık).
-
-## Bir kerelik kurulum (Eren)
-
-**1. Supabase** (supabase.com, ücretsiz)
-1. New project → bölge: Frankfurt (eu-central-1).
-2. SQL Editor → `supabase/schema.sql` içeriğini yapıştır → Run.
-3. Authentication → Sign In / Providers → Email: hackathon için **Confirm email kapat** (kayıt anında giriş).
-4. Project Settings → API: `Project URL` ve `anon public` anahtarını `.env.local`'a yaz.
-5. Authentication → URL Configuration: Site URL = Vercel adresi, Redirect URLs'e `http://localhost:3000/**` ve `https://<vercel-adresi>/**` ekle.
-
-**2. Claude API anahtarı** (Claude Pro aboneliği API'yi kapsamaz)
-1. console.anthropic.com → hesap aç → Billing'e kredi yükle (birkaç dolar yeter) ya da hackathonun verdiği krediyi kullan.
-2. API Keys → Create key → `ANTHROPIC_API_KEY` olarak `.env.local`'a yaz.
-3. Hız/maliyet: `LLM_EFFORT=low` hızlıdır; daha kaliteli cevap için `medium`.
-
-**3. Vercel**
-1. vercel.com → GitHub ile giriş → Add New Project → `LocaLHosT-hackathon` reposunu seç.
-2. Environment Variables: `.env.example`'daki tüm anahtarları gir → Deploy.
-3. Çıkan adresi Supabase'deki Site URL'e yaz.
-4. Ekip üyelerini Vercel'e eklemene gerek yok; `main`'e her push otomatik yayınlanır.
-
-**4. GitHub**: Settings → Collaborators → iki takım arkadaşını ekle.
 
 ## Komutlar
 | | |
