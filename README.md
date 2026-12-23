@@ -6,6 +6,10 @@ YANKI AI, afet sonrası okula gidemeyen ve interneti olmayan 4. sınıf öğrenc
 
 Doğu Anadolu Hackathon'26'da, "Eğitim Eşitliğinde Yapay Zeka" temasıyla LocaLHosT ekibi tarafından yapıldı.
 
+## Hangi sorunu çözüyor?
+
+6 Şubat 2023 depremleri 11 ilde yaklaşık 3,9 milyon öğrenciyi etkiledi ([MEB](https://www.meb.gov.tr/6-subat-depremlerinin-birinci-yilinda-yapilan-egitim-seferberligi/haber/32458/tr)). Okulla birlikte elektrik ve internet de kesildiğinde uzaktan eğitim çalışmıyor. YANKI AI, elde kalan iki şeyle yetiniyor: bir hoparlör ve bir telefon. Kullandığımız verilerin kaynakları [burada](docs/06-afet-verileri.md).
+
 ## Videolar
 
 ### Plan telefona sesle nasıl geçiyor?
@@ -22,48 +26,80 @@ Doğu Anadolu Hackathon'26'da, "Eğitim Eşitliğinde Yapay Zeka" temasıyla Loc
 
 ## Nasıl çalışır?
 
-1. **Öğretmen planlar.** Sınıfın durumunu bir cümleyle yazar. Laptoptaki yerel model (Ollama) soru sayısını, zorluğu ve odağı önerir. Yapay zekâ soru metni yazmaz, son sözü öğretmen söyler.
-2. **Ses taşır.** Plan hoparlörden, ses kaydından ya da radyodan yayınlanır ([ggwave](https://github.com/ggerganov/ggwave)).
-3. **Telefon soruları kurar.** Android uygulaması soruları kendi içindeki kütüphaneden üretir, internet kullanmaz.
-4. **Çocuk ipucuyla ilerler.** Uygulama yanlışın nedenini bulur (örneğin eldeyi unutma) ve ona göre ipucu verir.
+1. **Öğretmen planlar.** Sınıfın durumunu bir cümleyle yazar. Laptoptaki yerel model (Ollama) soru sayısını, zorluğu ve odağı önerir. Son sözü öğretmen söyler.
+2. **Ses taşır.** Plan hoparlörden, ses kaydından ya da radyodan yayınlanır ([ggwave](https://github.com/ggerganov/ggwave)). Bir telefon aldığı planı başka bir telefona yine sesle aktarabilir.
+3. **Telefon soruları kurar.** Android uygulaması soruları kendi içindeki kütüphaneden üretir.
+4. **Çocuk ipucuyla ilerler.** Uygulama yanlışın nedenini bulur (örneğin eldeyi unutma), ona göre ipucu verir ve seviyeyi çocuğa göre ayarlar.
 
 | Öğretmen paneli | Öğrenci uygulaması |
 |---|---|
 | ![Öğretmen paneli: yapay zekâ laptopta, internetsiz](docs/medya/panel-yapay-zeka.jpg) | ![Öğrenci uygulaması: plan telefonda, internet olmadan](docs/medya/telefon-plan.jpg) |
 | ![Öğretmen paneli: bir haftalık ders tek seste](docs/medya/panel-haftalik-program.jpg) | ![Öğrenci uygulaması: seviye çocuğa göre ayarlanır](docs/medya/telefon-seviye.jpg) |
 
-Ayrıntılar: [mimari](docs/02-mimari.md), [ölçümler](docs/olcumler.md), [tüm belgeler](docs/README.md).
+## Yapay zekâ nerede, nerede değil?
 
-## Ekip
+Yapay zekâ yalnızca planın sayılarını önerir, soru metni yazmaz. Her öneri kurallara göre doğrulanır, öğretmen isterse formu elle doldurur. Matematik sorularını ve cevaplarını kod üretir; Türkçe ve fen soruları hazır soru bankasından gelir.
 
-[Eren Mente](https://github.com/erenmente) (öğretmen paneli, yerel yapay zekâ), [Mehmet Ali Kara](https://github.com/mehmetalikaraa) (içerik, öğrenme motoru), [Enes Aladağ](https://github.com/enesaladagg) (öğrenci uygulaması)
+- Ürettiğimiz 36.210 soruluk ölçümde hatalı soru çıkmadı ([ölçümler](docs/olcumler.md)).
+- Yerel model (`gemma3:4b`), daha önce görmediği 12 öğretmen cümlesinin 10'unda formu tam doğru doldurdu ([deneme](docs/m1-ollama-denemesi.md)).
 
----
+## Kendin dene
 
-# Kurulum
+Node.js 22 veya üstü gerekir. Hesap, API anahtarı ya da `.env` dosyası gerekmez.
 
-Next.js 16 + Tailwind öğretmen paneli (`src/`), Vite + React + Capacitor öğrenci uygulaması (`ogrenci-app/`), ortak kod (`shared/yanki/`).
+**Öğretmen paneli**
 
-## Hızlı başlangıç (her ekip üyesi)
 ```bash
 git clone https://github.com/erenmente/LocaLHosT-hackathon.git
 cd LocaLHosT-hackathon
 npm install
-cp .env.example .env.local   # değerleri ekipten al
-npm run dev                  # http://localhost:3000
+npm run dev
 ```
-`.env.local` boşsa uygulama demo modunda açılır (giriş yok, paneller açık).
 
-## Komutlar
-| | |
+Panel http://localhost:3000 adresinde açılır. Yapay zekâ önerisi için [Ollama](https://ollama.com) kurup `ollama pull gemma3:4b` komutunu çalıştır. Ollama olmadan da planı elle hazırlayıp yayınlayabilirsin.
+
+**Öğrenci uygulaması (tarayıcıda)**
+
+Panel açıkken ikinci bir terminalde, depo klasöründe:
+
+```bash
+cd ogrenci-app
+npm install
+npm run dev
+```
+
+http://localhost:5173 adresini aç, mikrofona izin ver ve panelde görünen kanal numarasını gir. Uygulamada dinlemeyi başlat, sonra panelden "Sesle yayınla"ya bas.
+
+**Öğrenci uygulaması (Android)**
+
+Node.js 24, JDK 21 ve Android SDK 37 gerekir. `ogrenci-app` klasöründe:
+
+```bash
+npm run build
+npx cap sync android
+cd android
+./gradlew assembleDebug
+```
+
+APK `android/app/build/outputs/apk/debug/` klasöründe oluşur. Android 8.0 ve üstünde çalışır.
+
+## Depoda ne nerede?
+
+| Klasör | İçerik |
 |---|---|
-| `npm run dev` | geliştirme sunucusu |
-| `npm run build` | üretim derlemesi (push etmeden önce çalıştır) |
-| `npm run lint` | lint |
+| `src/` | Öğretmen paneli (Next.js, Tailwind) |
+| `ogrenci-app/` | Öğrenci uygulaması (React, Vite, Capacitor) |
+| `shared/yanki/` | Ses paketi, soru üretimi, hata teşhisi ve konu anlatımları; iki uygulama da kullanır |
+| `docs/` | [Mimari](docs/02-mimari.md), [ölçümler](docs/olcumler.md) ve [diğer belgeler](docs/README.md) |
 
-## Telefonda deneme (PWA)
-Vercel adresini telefonda aç → Paylaş / menü → "Ana ekrana ekle". Service worker yalnızca production'da çalışır.
-Mikrofon (sesle yazma) Chrome/Edge/Safari'de ve yalnızca https veya localhost'ta çalışır.
+Testler: kök klasörde ve `ogrenci-app` içinde `npm test`.
 
-## Claude Code ile çalışma
-Ortak bağlam `CLAUDE.md`'de. Fikir netleşince en üstteki "Ürün fikri" satırını ve iş bölümünü doldurun.
+## Şu anki sınırlar
+
+- Bu bir hackathon prototipi. İçerik yalnızca 4. sınıfı ve müfredatın bir bölümünü kapsıyor.
+- Uygulamanın afetten önce telefona kurulmuş olması gerekiyor.
+- Ses aktarımı çalışıyor, ama mesafe ve gürültüye göre başarı oranını henüz sistemli ölçmedik.
+
+## Ekip
+
+[Eren Mente](https://github.com/erenmente) (öğretmen paneli, yerel yapay zekâ), [Mehmet Ali Kara](https://github.com/mehmetalikaraa) (içerik, öğrenme motoru), [Enes Aladağ](https://github.com/enesaladagg) (öğrenci uygulaması)
