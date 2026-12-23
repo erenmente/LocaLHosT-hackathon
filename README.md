@@ -1,6 +1,48 @@
-# LocaLHosT-hackathon
+# YANKI AI
 
-Doğu Anadolu Hackathon'26 için başlangıç iskeleti: Next.js 16 + Tailwind + PWA, Supabase giriş, öğretmen paneli (öğrenci tarafı internetsiz APK: `ogrenci-app/`), Claude API ve tarayıcı içi ses (TTS/STT).
+**İnternet yok, okul yok, ders devam ediyor.**
+
+YANKI AI, afet sonrası okula gidemeyen ve interneti olmayan 4. sınıf öğrencileri için geliştirildi. Öğretmen günlük planı laptopunda hazırlar, plan 12 baytlık bir komut olarak **ses sinyaliyle** telefona ulaşır. Telefondaki uygulama bu komutu internetsiz olarak matematik, Türkçe ve fen sorularına dönüştürür.
+
+Doğu Anadolu Hackathon'26'da, "Eğitim Eşitliğinde Yapay Zeka" temasıyla LocaLHosT ekibi tarafından yapıldı.
+
+## Videolar
+
+### Plan telefona sesle nasıl geçiyor?
+
+[![Laptop planı hoparlörden yayınlıyor, telefon sesi dinleyip soruları açıyor](docs/medya/sesle-aktarim.webp)](docs/medya/yanki-sesle-aktarim-demo.mp4)
+
+▶️ [Sesli demo videosunu izle (32 sn)](docs/medya/yanki-sesle-aktarim-demo.mp4)
+
+### Uygulamanın öne çıkan özellikleri
+
+[![Öğrenci uygulaması yanlışın nedenini bulup ipucu veriyor](docs/medya/telefon-ipucu.jpg)](docs/medya/yanki-ozellik-tanitimi.mp4)
+
+▶️ [Özellik tanıtımını izle (48 sn, sessiz)](docs/medya/yanki-ozellik-tanitimi.mp4)
+
+## Nasıl çalışır?
+
+1. **Öğretmen planlar.** Sınıfın durumunu bir cümleyle yazar. Laptoptaki yerel model (Ollama) soru sayısını, zorluğu ve odağı önerir. Yapay zekâ soru metni yazmaz, son sözü öğretmen söyler.
+2. **Ses taşır.** Plan hoparlörden, ses kaydından ya da radyodan yayınlanır ([ggwave](https://github.com/ggerganov/ggwave)).
+3. **Telefon soruları kurar.** Android uygulaması soruları kendi içindeki kütüphaneden üretir, internet kullanmaz.
+4. **Çocuk ipucuyla ilerler.** Uygulama yanlışın nedenini bulur (örneğin eldeyi unutma) ve ona göre ipucu verir.
+
+| Öğretmen paneli | Öğrenci uygulaması |
+|---|---|
+| ![Öğretmen paneli: yapay zekâ laptopta, internetsiz](docs/medya/panel-yapay-zeka.jpg) | ![Öğrenci uygulaması: plan telefonda, internet olmadan](docs/medya/telefon-plan.jpg) |
+| ![Öğretmen paneli: bir haftalık ders tek seste](docs/medya/panel-haftalik-program.jpg) | ![Öğrenci uygulaması: seviye çocuğa göre ayarlanır](docs/medya/telefon-seviye.jpg) |
+
+Ayrıntılar: [mimari](docs/02-mimari.md), [ölçümler](docs/olcumler.md), [tüm belgeler](docs/README.md).
+
+## Ekip
+
+[Eren](https://github.com/erenmente) (öğretmen paneli, yerel yapay zekâ), [Mali](https://github.com/mehmetalikaraa) (içerik, öğrenme motoru), [Enes](https://github.com/enesaladagg) (öğrenci uygulaması)
+
+---
+
+# Kurulum
+
+Next.js 16 + Tailwind öğretmen paneli (`src/`), Vite + React + Capacitor öğrenci uygulaması (`ogrenci-app/`), ortak kod (`shared/yanki/`).
 
 ## Hızlı başlangıç (her ekip üyesi)
 ```bash
