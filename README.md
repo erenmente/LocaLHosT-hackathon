@@ -10,15 +10,15 @@ Doğu Anadolu Hackathon'26'da, "Eğitim Eşitliğinde Yapay Zeka" temasıyla Loc
 
 ### Plan telefona sesle nasıl geçiyor?
 
-[![Laptop planı hoparlörden yayınlıyor, telefon sesi dinleyip soruları açıyor](docs/medya/sesle-aktarim.webp)](docs/medya/yanki-sesle-aktarim-demo.mp4)
+[![Laptop planı hoparlörden yayınlıyor, telefon sesi dinleyip soruları açıyor](docs/medya/sesle-aktarim.webp)](docs/medya/yanki-sesle-aktarim-demo.mp4?raw=true)
 
-▶️ [Sesli demo videosunu izle (32 sn)](docs/medya/yanki-sesle-aktarim-demo.mp4)
+⬇️ [Sesli demo videosunu indir (32 sn, 5 MB)](docs/medya/yanki-sesle-aktarim-demo.mp4?raw=true)
 
 ### Uygulamanın öne çıkan özellikleri
 
-[![Öğrenci uygulaması yanlışın nedenini bulup ipucu veriyor](docs/medya/telefon-ipucu.jpg)](docs/medya/yanki-ozellik-tanitimi.mp4)
+[![Öğrenci uygulaması yanlışın nedenini bulup ipucu veriyor](docs/medya/telefon-ipucu.jpg)](docs/medya/yanki-ozellik-tanitimi.mp4?raw=true)
 
-▶️ [Özellik tanıtımını izle (48 sn, sessiz)](docs/medya/yanki-ozellik-tanitimi.mp4)
+⬇️ [Özellik tanıtım videosunu indir (48 sn, sessiz, 3 MB)](docs/medya/yanki-ozellik-tanitimi.mp4?raw=true)
 
 ## Nasıl çalışır?
 
