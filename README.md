@@ -12,7 +12,7 @@ Doğu Anadolu Hackathon'26'da, "Eğitim Eşitliğinde Yapay Zeka" temasıyla Loc
 
 [![Laptop planı hoparlörden yayınlıyor, telefon sesi dinleyip soruları açıyor](docs/medya/sesle-aktarim.webp)](docs/medya/yanki-sesle-aktarim-demo.mp4?raw=true)
 
-⬇️ [Sesli demo videosunu indir (32 sn, 5 MB)](docs/medya/yanki-sesle-aktarim-demo.mp4?raw=true)
+⬇️ [Sesli demo videosunu indir (19 sn, 3 MB)](docs/medya/yanki-sesle-aktarim-demo.mp4?raw=true)
 
 ### Uygulamanın öne çıkan özellikleri
 
